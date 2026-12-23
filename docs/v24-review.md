@@ -1,6 +1,6 @@
 # Review of the v23 site, before the v24 rebuild
 
-Read on 2026-12-22 from voidforge.build at 375, 768 and 1440 px, as a developer who has never heard of VoidForge. 155 URLs in the sitemap.
+Read on 2026-12-22 from voidforge.build at 375, 768 and 1440 px, as a developer who has never heard of VoidForge. 156 URLs in the sitemap.
 
 ## The four questions a stranger asks
 

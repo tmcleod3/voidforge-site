@@ -32,7 +32,7 @@ Everything on the site either shows that happening, helps someone install it, or
 
 ## What gets deleted, and where its URL goes
 
-All permanent redirects, in `vercel.json`. The full list of old URLs is in `src/test/old-urls.json`.
+All permanent redirects, in `vercel.json`. The full list of old URLs is in `scripts/old-urls.json`.
 
 | Old | New |
 |---|---|
