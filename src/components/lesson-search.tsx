@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { queryGroups, score } from "@/lib/search";
 
-const FILLER = new Set(["a", "after", "an", "and", "at", "but", "for", "in", "is", "my", "of", "on", "the", "to", "when", "with"]);
 const EXAMPLES = ["redirect loop", "crash", "webhook", "rsync", "mock"];
 
 /**
@@ -13,6 +13,7 @@ export function LessonSearch({ total }: { total: number }) {
   const [query, setQuery] = useState("");
   const [checksOnly, setChecksOnly] = useState(false);
   const [shown, setShown] = useState(total);
+  const [partial, setPartial] = useState(false);
   const ready = useRef(false);
 
   useEffect(() => {
@@ -24,20 +25,26 @@ export function LessonSearch({ total }: { total: number }) {
         return;
       }
     }
-    const terms = query.toLowerCase().split(/\s+/).filter((t) => t && !FILLER.has(t));
+    const groups = queryGroups(query);
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-search]")].filter((r) => !checksOnly || r.dataset.check === "true");
+    const scores = new Map(rows.map((r) => [r, score(r.dataset.search ?? "", groups)]));
+    // Rows with every word, or else the rows with the most words.
+    const best = Math.max(0, ...scores.values());
     let count = 0;
     document.querySelectorAll<HTMLElement>("[data-lesson-area]").forEach((section) => {
       let inArea = 0;
       section.querySelectorAll<HTMLElement>("[data-search]").forEach((row) => {
-        const text = row.dataset.search ?? "";
-        const match = terms.every((t) => text.includes(t)) && (!checksOnly || row.dataset.check === "true");
+        const match = scores.get(row) === best && (best > 0 || groups.length === 0);
         row.hidden = !match;
         if (match) inArea++;
       });
       section.hidden = inArea === 0;
+      const areaTotal = section.querySelector<HTMLElement>(".area-head p");
+      if (areaTotal) areaTotal.hidden = groups.length > 0 || checksOnly;
       count += inArea;
     });
     setShown(count);
+    setPartial(best > 0 && best < groups.length);
     const url = new URL(window.location.href);
     if (query) url.searchParams.set("q", query);
     else url.searchParams.delete("q");
@@ -56,6 +63,7 @@ export function LessonSearch({ total }: { total: number }) {
         </label>
         <p aria-live="polite">{shown === total ? `${total} lessons` : `${shown} of ${total} lessons`}</p>
       </div>
+      {partial && <p className="soft">No lesson has all of those words. These come closest.</p>}
       {shown === 0 && (
         <div className="search-empty">
           <p>No lesson matches. Try fewer words, or one of these:</p>

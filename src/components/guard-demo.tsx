@@ -35,7 +35,7 @@ export function GuardDemo() {
             return (
               <div className="demo-answer" key={a.command}>
                 <p className="demo-verdict">The guard says nothing</p>
-                <p>The excludes protect the files that only exist on the server, so the command runs as normal.</p>
+                <p>This one has excludes, so it runs. The guard can&rsquo;t tell whether they are the right ones for your server.</p>
               </div>
             );
           }

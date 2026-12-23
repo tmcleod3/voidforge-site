@@ -16,6 +16,8 @@ const CONTENTS = [
   ["debrief", "Adding lessons"], ["review", "Review"], ["campaign", "Campaign"], ["cast", "Agent names"], ["limits", "Limits"],
 ] as const;
 
+const largest = vf.areas.reduce((a, b) => (b.bytes > a.bytes ? b : a));
+
 export default function HowItWorksPage() {
   return (
     <div className="wrap">
@@ -40,6 +42,9 @@ export default function HowItWorksPage() {
           <p>
             Four of them read your repository and run together as <code>vf-check static</code>. The others need
             something live to look at: a URL or a test database.
+          </p>
+          <p>
+            Setup puts the script at <code>~/.voidforge/bin/vf-check</code>. The samples here leave out the folder.
           </p>
           <p><Link href="/install#wire">Add the checks to a deploy script</Link></p>
         </div>
@@ -74,7 +79,7 @@ export default function HowItWorksPage() {
               {vf.guard.map((g) => (
                 <tr key={g.command}>
                   <td><code>{shell(g.command)}</code></td>
-                  <td>{g.reason ? splitReason(g.reason).text : "Nothing. The excludes make it safe, so it runs."}</td>
+                  <td>{g.reason ? splitReason(g.reason).text : "Nothing. It has excludes, so it runs. The guard can't tell whether they are the right ones."}</td>
                 </tr>
               ))}
             </tbody>
@@ -87,7 +92,9 @@ export default function HowItWorksPage() {
         <p>
           Setup links the lessons into <code>~/.claude/rules/</code>, one file for each area. Claude Code loads an area
           only when it reads or edits a matching file, so a session that never touches a migration never pays for the
-          database lessons. Loading is certain. Following the advice is still up to the model.
+          database lessons. The largest area, {largest.name.toLowerCase()}, is about{" "}
+          {(Math.round(largest.bytes / 4 / 100) * 100).toLocaleString("en")} tokens. Loading is certain. Following the
+          advice is still up to the model.
         </p>
         <div className="table-scroll">
           <table className="stacked">
@@ -107,8 +114,8 @@ export default function HowItWorksPage() {
       <section className="section stack" id="search">
         <h2>4. Search by symptom</h2>
         <p>
-          The <code>lessons</code> skill lets Claude look up a symptom, such as &ldquo;files missing after
-          deploy&rdquo;, across the shipped lessons, your own and the project&rsquo;s. Claude decides when to use it,
+          The <code>lessons</code> skill lets Claude look up a symptom, such as &ldquo;crash loop after
+          restart&rdquo;, across the shipped lessons, your own and the project&rsquo;s. Claude decides when to use it,
           which makes this the least certain of the four. You can also ask for it.
         </p>
       </section>
@@ -183,7 +190,7 @@ export default function HowItWorksPage() {
         <h2>Known limits</h2>
         <ul className="bullets">
           <li><strong>The hooks need <code>jq</code>.</strong> Without it the guard and the campaign hooks do nothing. Setup warns you if it is missing.</li>
-          <li><strong>The guard knows a short list.</strong> It catches common forms of a few commands. It is not a sandbox and doesn&rsquo;t replace backups.</li>
+          <li><strong>The guard knows a short list.</strong> It catches common forms of a few commands. An <code>rsync --delete</code> with the wrong excludes gets past it. It is not a sandbox and doesn&rsquo;t replace backups.</li>
           <li><strong>The campaign approval is a prompt.</strong> It is not cryptographic, as described above.</li>
           <li><strong>The lessons come from one developer&rsquo;s stack:</strong> mostly a VPS, Cloudflare, systemd and Postgres. Nobody has shown yet that they suit other stacks as well.</li>
           <li><strong>The hooks and campaigns are for Claude Code only.</strong> The lessons and checks are markdown and shell, and the repo has an export script for Codex and similar tools.</li>

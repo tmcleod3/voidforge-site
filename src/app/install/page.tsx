@@ -69,11 +69,20 @@ export default function InstallPage() {
       <section className="section stack" id="wire">
         <h2>Add the checks to your deploy script</h2>
         <p>
-          This is the step that pays off most, because it works with no model involved. Put this near the top of the
-          script, before anything is copied or restarted:
+          This is the step that pays off most, because it works with no model involved. The first check reads the files in
+          the current folder, so run it from the root of your project. Put it near the top of the script, before
+          anything is copied or restarted:
         </p>
         <Commands lines={BEFORE} label="the check to run before a deploy" />
-        <p>And this at the end, with your own address, health path and the text a healthy reply contains:</p>
+        <p>
+          The rsync check only asks for some <code>--exclude</code>. To make it ask for the folders that matter to you,
+          name them on the line after <code>VF=</code>:
+        </p>
+        <Commands lines={['export VF_RSYNC_REQUIRE="public/uploads data"']} label="the setting for required excludes" />
+        <p>
+          Put this at the end, with your own address, health path and the text a healthy reply contains. It tries once,
+          so wait until the app has started:
+        </p>
         <Commands lines={AFTER} label="the check to run after a deploy" />
         <p>
           On a machine without VoidForge the lines do nothing, so the script still works there. For CI, clone the
@@ -99,15 +108,26 @@ export default function InstallPage() {
           <li><code>/voidforge:ux</code> with a local address, to review pages from screenshots.</li>
           <li><code>/voidforge:debrief</code> when something went wrong and you want it remembered.</li>
         </ul>
+        <p>
+          Claude will also name its helper agents after film, book and comic characters. If you don&rsquo;t want that,
+          run <code>/voidforge:cast off</code>.
+        </p>
       </section>
 
       <section className="section stack" id="remove">
         <h2>Remove it</h2>
-        <p>First inside Claude Code, to take the links out:</p>
+        <p>
+          Close your other Claude Code sessions first. Until the plugin is gone, each new session puts the lesson links
+          back. In the last one, take the links out:
+        </p>
         <Commands lines={["/voidforge:setup --uninstall"]} label="the setup uninstall command" />
-        <p>Then in a terminal:</p>
+        <p>Then close it too, and in a terminal:</p>
         <Commands lines={["claude plugin uninstall voidforge@voidforge", "claude plugin marketplace remove voidforge"]} label="the uninstall commands" />
-        <p>Lessons you wrote yourself, and the log of what fired, stay on your machine until you delete them.</p>
+        <p>
+          To check, look in <code>~/.claude/rules/</code>. The only VoidForge files left there should be
+          the ones that start with <code>voidforge-personal-</code>. Those are lessons you wrote yourself. They stay
+          until you delete them, and so does the log in <code>~/.voidforge/</code>.
+        </p>
       </section>
 
       <section className="section stack" id="tested">

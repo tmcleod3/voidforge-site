@@ -33,8 +33,8 @@ export default function HomePage() {
             </p>
             {/* README: "under 1k tokens per session"; counts from the repo */}
             <p className="soft">
-              {lessons.length} lessons, {vf.checks.length} shell checks and a guard on dangerous commands, for under
-              1,000 tokens a session.
+              {lessons.length} lessons, {vf.checks.length} shell checks and a guard on dangerous commands. It adds under
+              1,000 tokens to a session until a lesson is needed.
             </p>
             <div className="actions">
               <Link className="button" href="/install">Install VoidForge</Link>
@@ -55,7 +55,7 @@ export default function HomePage() {
             </p>
             <p>
               VoidForge collects those failures from about 400 field reports. Each one is a short record: what sets it
-              off, what you see, what to do instead, and how to prove the fix worked.
+              off, what you see and what to do instead. Some also say how to prove the fix worked.
             </p>
             <p>
               This one has a shell check too. Here it is run against a server whose API is down and whose status code

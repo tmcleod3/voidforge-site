@@ -18,6 +18,8 @@ export interface Area {
   name: string;
   /** Globs that make Claude Code load this area's lessons. */
   paths: string[];
+  /** Size of the rules file. The VoidForge repo estimates tokens as characters / 4. */
+  bytes: number;
   lessons: Lesson[];
 }
 export interface GuardAnswer {

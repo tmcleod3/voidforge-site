@@ -50,7 +50,7 @@ export default async function LessonPage(props: Props) {
             <h2>Have your agent warned about this</h2>
             <p>
               <Link href="/install">VoidForge</Link>, a free Claude Code plugin, carries this lesson.{" "}
-              {check && <>Its <code>{check.name}</code> check can fail a deploy that has this problem, with no model involved. </>}
+              {check && <>Its <code>{check.name}</code> check can fail a deploy that has this problem, with no model involved. After setup, <code>vf-check</code> is in <code>~/.voidforge/bin/</code>. </>}
               {guarded && <>Its guard makes Claude Code ask you before the command runs. </>}
               Claude reads the lesson when it opens a matching file:
             </p>

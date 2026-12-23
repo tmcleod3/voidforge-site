@@ -56,7 +56,7 @@ function parseArea([slug, name]) {
     for (const f of ["title", "trigger", "symptom", "fix", "source"]) must(lesson[f], `${f} of ${id}`);
     return lesson;
   });
-  return { slug, name, paths: must(paths, `paths of ${slug}`), lessons: must(lessons, `lessons in ${slug}`) };
+  return { slug, name, bytes: Buffer.byteLength(text), paths: must(paths, `paths of ${slug}`), lessons: must(lessons, `lessons in ${slug}`) };
 }
 const ruleFiles = fs.readdirSync(path.join(plugin, "rules")).map((f) => f.replace(/\.md$/, ""));
 const unknown = ruleFiles.filter((f) => !AREAS.some(([slug]) => slug === f));

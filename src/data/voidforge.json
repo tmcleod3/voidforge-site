@@ -5,6 +5,7 @@
     {
       "slug": "deploy",
       "name": "Deploys",
+      "bytes": 8085,
       "paths": [
         "**/deploy*",
         "**/*deploy*.sh",
@@ -144,6 +145,7 @@
     {
       "slug": "host",
       "name": "Hosts and proxies",
+      "bytes": 5605,
       "paths": [
         "**/*.service",
         "**/*.timer",
@@ -250,6 +252,7 @@
     {
       "slug": "data",
       "name": "Databases",
+      "bytes": 3632,
       "paths": [
         "**/migrations/**",
         "**/migrate*",
@@ -320,6 +323,7 @@
     {
       "slug": "auth",
       "name": "Auth and payments",
+      "bytes": 4438,
       "paths": [
         "**/auth/**",
         "**/*auth*",
@@ -407,6 +411,7 @@
     {
       "slug": "tests-ci",
       "name": "Tests and CI",
+      "bytes": 4443,
       "paths": [
         ".github/workflows/**",
         "**/*.test.*",
@@ -498,6 +503,7 @@
     {
       "slug": "ai",
       "name": "LLM features",
+      "bytes": 2135,
       "paths": [
         "**/*prompt*",
         "**/prompts/**",

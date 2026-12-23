@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Commands } from "@/components/terminal";
 import { REPO_URL } from "@/data/site";
 import { oldCommands } from "@/data/upgrade";
-import { inline } from "@/lib/inline";
+import { inline, shell } from "@/lib/inline";
 
 export const metadata: Metadata = {
   title: "Upgrade from version 23",
@@ -43,20 +43,21 @@ export default function UpgradePage() {
             in the git repos under <code>~/Projects</code> and in your own Claude Code settings. It changes nothing:
           </p>
           <Commands lines={["tools/unhook-v23.sh"]} label="the dry-run command" />
-          <p>If your projects are somewhere else, name the folders: <code>tools/unhook-v23.sh ~/code/shop</code>. Add <code>--user</code> to include your own settings.</p>
+          <p>If your projects are somewhere else, name the folders: <code>{shell("tools/unhook-v23.sh ~/code/shop")}</code>. Add <code>--user</code> to include your own settings.</p>
         </div></li>
         <li><div className="stack">
           <h2>Remove the hooks</h2>
           <Commands lines={["tools/unhook-v23.sh --apply"]} label="the command that removes the hooks" />
+          <p>If you named folders in step 2, name them here too: <code>{shell("tools/unhook-v23.sh --apply ~/code/shop")}</code>.</p>
           <p>Each settings file it changes is first copied to a file ending in <code>.v23.bak</code>.</p>
         </div></li>
         <li><div className="stack">
           <h2>Remove the old files, if you like</h2>
           <p>
-            This lists version 23 files in one project that you never edited. Add <code>--apply</code> to delete them.
-            Files you changed are kept.
+            For one project, this counts the version 23 files that you never edited, and lists the ones you did. Add{" "}
+            <code>--apply</code> to delete the unedited files. The ones you changed are kept.
           </p>
-          <Commands lines={["tools/unhook-v23.sh --remove-files path/to/project"]} label="the command that lists old files" />
+          <Commands lines={["tools/unhook-v23.sh --remove-files path/to/project"]} label="the command that counts old files" />
           <p>
             Your <code>CLAUDE.md</code> is never touched. Version 23 wrote a long one, and Claude reads all of it in
             every session, so cut the VoidForge parts out by hand.
