@@ -12,7 +12,8 @@ A new site for VoidForge 24. The review of the old one is in `docs/v24-review.md
 
 ### Added
 - Home, lessons (searchable, one page for each of the 50), how it works, install, upgrade from version 23, changelog.
-- `npm run sync`, which generates the lessons, checks, guard answers, terminal output and release notes from the VoidForge repo.
+- The crew: the characters who run the skills, by name and in type only, on how it works and home.
+- `npm run sync`, which generates the lessons, checks, crew, guard answers, terminal output and release notes from the VoidForge repo.
 - `scripts/check-site.mjs`, which checks the built site for broken links, lost old URLs and wrong commands.
 - Light and dark themes. Every page can be read without JavaScript.
 

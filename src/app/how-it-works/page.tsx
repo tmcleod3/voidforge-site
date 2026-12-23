@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Crew } from "@/components/crew";
 import { LessonTab } from "@/components/tabs";
 import { Terminal } from "@/components/terminal";
 import { splitReason, vf } from "@/data/voidforge";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 const CONTENTS = [
   ["checks", "Checks"], ["guard", "Guard"], ["rules", "Lessons by file"], ["search", "Search"],
-  ["debrief", "Adding lessons"], ["review", "Review"], ["campaign", "Campaign"], ["cast", "Agent names"], ["limits", "Limits"],
+  ["debrief", "Adding lessons"], ["review", "Review"], ["campaign", "Campaign"], ["limits", "Limits"], ["cast", "The crew"],
 ] as const;
 
 const largest = vf.areas.reduce((a, b) => (b.bytes > a.bytes ? b : a));
@@ -177,15 +178,6 @@ export default function HowItWorksPage() {
         </div>
       </section>
 
-      <section className="section stack" id="cast">
-        <h2>Agent names</h2>
-        <p>
-          Version 23 was built around a large cast of named agents. In version 24 only the names are left. A note of
-          about 120 tokens asks Claude to name its sub-agents after characters from film, books and comics, so you can
-          tell them apart while they work. It changes no findings. To turn it off, run <code>/voidforge:cast off</code>.
-        </p>
-      </section>
-
       <section className="section stack" id="limits">
         <h2>Known limits</h2>
         <ul className="bullets">
@@ -196,6 +188,8 @@ export default function HowItWorksPage() {
           <li><strong>The hooks and campaigns are for Claude Code only.</strong> The lessons and checks are markdown and shell, and the repo has an export script for Codex and similar tools.</li>
         </ul>
       </section>
+
+      <Crew />
     </div>
   );
 }

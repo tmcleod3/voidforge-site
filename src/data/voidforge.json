@@ -609,6 +609,157 @@
     "tenancy-data",
     "ui-states"
   ],
+  "crew": {
+    "voices": [
+      {
+        "name": "Bashir",
+        "universe": "Star Trek",
+        "job": "debrief",
+        "command": "/voidforge:debrief",
+        "line": "Clinical and brief: diagnose, record, discharge."
+      },
+      {
+        "name": "Kusanagi",
+        "universe": "Anime",
+        "job": "preflight",
+        "command": "/voidforge:preflight",
+        "line": "Quiet, exact, no ceremony: run the checks, report the table, stop on red."
+      },
+      {
+        "name": "Thanos",
+        "universe": "Marvel",
+        "job": "review",
+        "command": "/voidforge:review",
+        "line": "Inevitable, not theatrical: every finding carries proof, or it dies in the refute pass."
+      },
+      {
+        "name": "Galadriel",
+        "universe": "Tolkien",
+        "job": "ux",
+        "command": "/voidforge:ux",
+        "line": "She sees what is there, not what the code intends."
+      },
+      {
+        "name": "Sisko",
+        "universe": "Star Trek",
+        "job": "campaign",
+        "command": "/voidforge-campaign:campaign",
+        "line": "One mission, one commit, and done means the script says PASS."
+      },
+      {
+        "name": "Batman",
+        "universe": "DC",
+        "job": "planted bugs",
+        "command": null,
+        "line": null
+      }
+    ],
+    "lenses": [
+      {
+        "name": "Kenobi",
+        "universe": "Star Wars",
+        "lens": "authz"
+      },
+      {
+        "name": "Spock",
+        "universe": "Star Trek",
+        "lens": "tenancy"
+      },
+      {
+        "name": "Kusanagi",
+        "universe": "Anime",
+        "lens": "runtime"
+      },
+      {
+        "name": "Riker",
+        "universe": "Star Trek",
+        "lens": "contracts"
+      },
+      {
+        "name": "Galadriel",
+        "universe": "Tolkien",
+        "lens": "ui-states"
+      },
+      {
+        "name": "Troi",
+        "universe": "Star Trek",
+        "lens": "claims"
+      }
+    ],
+    "refuters": [
+      {
+        "name": "Deathstroke",
+        "universe": "DC"
+      },
+      {
+        "name": "Feyd-Rautha",
+        "universe": "Dune"
+      },
+      {
+        "name": "Loki",
+        "universe": "Marvel"
+      },
+      {
+        "name": "Maul",
+        "universe": "Star Wars"
+      },
+      {
+        "name": "Red Hood",
+        "universe": "DC"
+      }
+    ],
+    "universes": [
+      {
+        "name": "Tolkien",
+        "work": "frontend and UX",
+        "lead": "Galadriel"
+      },
+      {
+        "name": "Marvel",
+        "work": "backend and APIs",
+        "lead": "Stark"
+      },
+      {
+        "name": "DC",
+        "work": "QA and tests",
+        "lead": "Batman"
+      },
+      {
+        "name": "Star Wars",
+        "work": "security",
+        "lead": "Kenobi"
+      },
+      {
+        "name": "Star Trek",
+        "work": "architecture, planning and review leadership",
+        "lead": "Picard"
+      },
+      {
+        "name": "Anime",
+        "work": "devops and infrastructure",
+        "lead": "Kusanagi"
+      },
+      {
+        "name": "Dune",
+        "work": "comms and integrations",
+        "lead": "Chani"
+      },
+      {
+        "name": "Cosmere",
+        "work": "growth and marketing",
+        "lead": "Kelsier"
+      },
+      {
+        "name": "Foundation",
+        "work": "AI and LLM work",
+        "lead": "Seldon"
+      }
+    ],
+    "example": {
+      "label": "Kenobi · auth review",
+      "report": "Kenobi: two paths unguarded; the rest holds."
+    }
+  },
   "guard": [
     {
       "command": "rsync -az --delete ./dist/ prod:/srv/app/",

@@ -27,6 +27,18 @@ export interface GuardAnswer {
   decision: string | null;
   reason: string | null;
 }
+interface CrewMember {
+  name: string;
+  universe: string;
+}
+interface Crew {
+  /** Who runs each skill. Command and line are null for a job that is not a skill of its own. */
+  voices: (CrewMember & { job: string; command: string | null; line: string | null })[];
+  lenses: (CrewMember & { lens: string })[];
+  refuters: CrewMember[];
+  universes: { name: string; work: string; lead: string }[];
+  example: { label: string; report: string };
+}
 interface Release {
   version: string;
   date: string;
@@ -39,6 +51,7 @@ interface VoidForge {
   checks: { name: string; lesson: string; about: string }[];
   skills: string[];
   lenses: string[];
+  crew: Crew;
   guard: GuardAnswer[];
   recordings: Record<"checkFail" | "checkPass" | "probe" | "missionPlan" | "missionFail" | "missionPass", string>;
   install: string[];

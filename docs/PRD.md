@@ -8,7 +8,7 @@ Developers who let Claude Code write and deploy real software, and who run at le
 
 1. **From a link**, never having heard of VoidForge.
 2. **From a search for a symptom**, such as "Cloudflare flexible redirect loop", landing on one lesson.
-3. **From v23**, wondering where the agents went.
+3. **From v23**, wondering where the agents went. (They are the crew who run the skills: `docs/website-brief.md`, rule 4, in the VoidForge repo.)
 
 Not for: people who want an app builder, or who don't use a terminal. The site should let them find that out quickly.
 

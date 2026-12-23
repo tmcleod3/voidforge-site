@@ -29,6 +29,7 @@ if (!src) {
 }
 const read = (p) => fs.readFileSync(path.join(src, p), "utf8");
 const plugin = path.join(src, "plugins/voidforge");
+const list = (dir) => fs.readdirSync(path.join(src, dir)).map((f) => f.replace(/\.md$/, "")).sort();
 
 // --- lessons ---------------------------------------------------------------------------------
 // Order and short names are the site's; everything inside an area comes from the rules file.
@@ -144,6 +145,38 @@ for (const [name, r, code] of [["static fail", checkFail, 1], ["static pass", ch
   if (r.code !== code) throw new Error(`sync: recording "${name}" exited ${r.code}, expected ${code}:\n${r.out}`);
 }
 
+// --- the crew --------------------------------------------------------------------------------
+// Who runs what comes from the cast skill, which universe a name is from comes from its roster,
+// and each character's line is the one that opens the skill they run.
+const castText = read("plugins/voidforge/skills/cast/SKILL.md");
+const rosterText = read("plugins/voidforge/skills/cast/roster.md").split(/^## /m).slice(1);
+const names = (text) => text.split(/, and |, or |, | and | or /).map((n) => n.trim());
+const leads = names(must(castText.match(/lead for the main agent of a domain: ([^.]+)\./), "cast leads")[1]);
+const universes = must([...castText.split("Choose the universe by domain:")[1].split(/^2\. /m)[0].matchAll(/^\s+- ([^:\n]+): (.+)$/gm)], "universes")
+  .map(([, name, work], i) => ({ name, work, lead: leads[i] }));
+const universeOf = (name) => {
+  const has = new RegExp(`^(Leads?: .*\\b|- )${name}\\b`, "m");
+  const section = must(rosterText.find((s) => has.test(s)), `universe of ${name}`);
+  return must(universes.find((u) => section.toUpperCase().startsWith(u.name.toUpperCase())), `universe for ${section.split("\n")[0]}`).name;
+};
+for (const u of universes) if (universeOf(u.lead) !== u.name) throw new Error(`sync: ${u.lead} does not lead ${u.name}`);
+const member = (name) => ({ name, universe: universeOf(name) });
+const voiced = Object.fromEntries(["voidforge", "voidforge-campaign"].flatMap((p) =>
+  list(`plugins/${p}/skills`).map((skill) => [skill, { command: `/${p}:${skill}`, line: read(`plugins/${p}/skills/${skill}/SKILL.md`).match(/^\*(\w+) runs [^.]+\. (.+)\*$/m) }])));
+const crew = {
+  voices: names(must(castText.match(/The skill voices are ([^.]+)\./), "skill voices")[1]).map((v) => {
+    const [, name, job] = must(v.match(/^(\S+) \((.+)\)$/), `voice "${v}"`);
+    const skill = voiced[job];
+    if (skill && skill.line?.[1] !== name) throw new Error(`sync: the ${job} skill does not open with ${name}`);
+    return { ...member(name), job, command: skill?.command ?? null, line: skill?.line[2] ?? null };
+  }),
+  lenses: must([...castText.split("review lenses use fixed names:")[1].split("Refuters")[0].matchAll(/^- (\S+): (.+)$/gm)], "lens names")
+    .map(([, lens, name]) => ({ ...member(name), lens })),
+  refuters: names(must(castText.match(/Refuters are adversaries: (.+?), in that order/), "refuters")[1]).map(member),
+  universes,
+  example: { label: must(castText.match(/such as `([^`]+)`/), "name example")[1], report: must(castText.match(/reporting back \("([^"]+)"\)/), "report example")[1] },
+};
+
 // --- install commands, releases, skills ------------------------------------------------------
 const installBlock = read("README.md").split("## Install")[1].match(/```bash\n([\s\S]*?)```/)[1];
 const install = must([...installBlock.matchAll(/^(claude plugin [^#\n]*?)\s*(?:#.*)?$/gm)].map((m) => m[1]), "install commands");
@@ -154,7 +187,6 @@ const changelog = read("CHANGELOG.md").split(/^## \[/m).slice(1).map((entry) => 
 const latest = must(changelog[0], "latest release");
 const version = JSON.parse(read("plugins/voidforge/.claude-plugin/plugin.json")).version;
 if (latest.version !== version) throw new Error(`sync: changelog says ${latest.version}, plugin says ${version}`);
-const list = (dir) => fs.readdirSync(path.join(src, dir)).map((f) => f.replace(/\.md$/, "")).sort();
 
 const data = {
   version,
@@ -163,6 +195,7 @@ const data = {
   checks,
   skills: list("plugins/voidforge/skills"),
   lenses: list("plugins/voidforge/lenses"),
+  crew,
   guard,
   recordings: {
     checkFail: checkFail.out, checkPass: checkPass.out, probe: probe.out,

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CrewShort } from "@/components/crew";
 import { GuardDemo } from "@/components/guard-demo";
 import { JsonLd } from "@/components/json-ld";
 import { LessonRecord } from "@/components/lesson-record";
@@ -156,6 +157,19 @@ export default function HomePage() {
             <p>Already on version 23? <Link href="/upgrade">Upgrade first</Link>.</p>
           </div>
           <Commands lines={vf.install.slice(0, 2)} label="the install commands" />
+        </section>
+
+        <section className="section split">
+          <div className="stack">
+            <h2>Meet the crew</h2>
+            <p>
+              The skills are run by a crew drawn from nine universes, so you can see at a glance who is doing what. They
+              name the work and never change the findings. If you would rather have it plain, one command stops Claude
+              naming its agents.
+            </p>
+            <p><Link href="/how-it-works#cast">See the whole crew</Link></p>
+          </div>
+          <CrewShort />
         </section>
 
         <section className="section stack" id="author">

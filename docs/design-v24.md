@@ -21,6 +21,8 @@ Dark is a night edition, not an inversion: the cover turns to spruce with yellow
 
 **Material.** Real output only, recorded from the v24 scripts. No illustration, no icons, no character art.
 
+**The crew.** The characters who run the skills appear as type: the name set large, the universe, the line that opens their skill, and the job. They get no colour, because colour belongs to the lesson areas. They come after the product and the install steps, never before.
+
 **Motion.** None on load. The only things that change are answers to what the visitor does: choosing a command, typing a search, copying.
 
 **Rejected.** Condensed poster type (every developer tool has it), cream paper with a serif, black with a neon accent, card grids, stencil lettering and other army costume.

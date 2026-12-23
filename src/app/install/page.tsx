@@ -109,8 +109,8 @@ export default function InstallPage() {
           <li><code>/voidforge:debrief</code> when something went wrong and you want it remembered.</li>
         </ul>
         <p>
-          Claude will also name its helper agents after film, book and comic characters. If you don&rsquo;t want that,
-          run <code>/voidforge:cast off</code>.
+          Claude will also name its agents after <Link href="/how-it-works#cast">the crew</Link>. If you don&rsquo;t
+          want that, run <code>/voidforge:cast off</code>.
         </p>
       </section>
 
