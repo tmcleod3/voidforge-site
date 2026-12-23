@@ -13,7 +13,7 @@ import { inline, sentence, shell } from "@/lib/inline";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const CASE = getLesson("VF-02");
-const DATE = new Date(`${vf.release.date}T00:00:00Z`);
+const DATE = new Date(`${vf.releases[0].date}T00:00:00Z`);
 const month = DATE.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
 
 /** The rocket is drawn twice: once behind the masthead, and once more in front, cut out to its nose. */

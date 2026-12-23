@@ -55,7 +55,7 @@ export function GuardDemo() {
               return (
                 <div data-when={i} key={a.command}>
                   <p className="guard-verdict">The guard says nothing</p>
-                  <p>This one has excludes, so it runs. The guard can&rsquo;t tell whether they are the right ones for your server.</p>
+                  <p>This one protects uploads and .env, so it runs. The guard looks for one folder of that kind. It can&rsquo;t tell whether you have covered them all.</p>
                 </div>
               );
             }

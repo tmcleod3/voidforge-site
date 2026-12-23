@@ -6,5 +6,5 @@ export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ["/", "/lessons", "/how-it-works", "/install", "/upgrade", "/changelog", ...lessons.map((l) => lessonPath(l.id))];
-  return pages.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: vf.release.date }));
+  return pages.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: vf.releases[0].date }));
 }

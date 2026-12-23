@@ -54,10 +54,10 @@ export default function UpgradePage() {
         <li><div className="stack">
           <h2>Remove the old files, if you like</h2>
           <p>
-            For one project, this counts the version 23 files that you never edited, and lists the ones you did. Add{" "}
+            For one project, this lists the version 23 files that you never edited, and the ones you did. Add{" "}
             <code>--apply</code> to delete the unedited files. The ones you changed are kept.
           </p>
-          <Commands lines={["tools/unhook-v23.sh --remove-files path/to/project"]} label="the command that counts old files" />
+          <Commands lines={["tools/unhook-v23.sh --remove-files path/to/project"]} label="the command that lists old files" />
           <p>
             Your <code>CLAUDE.md</code> is never touched. Version 23 wrote a long one, and Claude reads all of it in
             every session, so cut the VoidForge parts out by hand.

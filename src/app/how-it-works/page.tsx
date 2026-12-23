@@ -83,7 +83,7 @@ export default function HowItWorksPage() {
               {vf.guard.map((g) => (
                 <tr key={g.command}>
                   <td><code>{shell(g.command)}</code></td>
-                  <td>{g.reason ? splitReason(g.reason).text : "Nothing. It has excludes, so it runs. The guard can't tell whether they are the right ones."}</td>
+                  <td>{g.reason ? splitReason(g.reason).text : "Nothing. It protects uploads and .env, so it runs. The guard looks for one folder of that kind. It can't tell whether you have covered them all."}</td>
                 </tr>
               ))}
             </tbody>
@@ -192,7 +192,7 @@ export default function HowItWorksPage() {
         <h2>Known limits</h2>
         <ul className="bullets">
           <li><strong>The hooks need <code>jq</code>.</strong> Without it the guard and the campaign hooks do nothing. Setup warns you if it is missing.</li>
-          <li><strong>The guard knows a short list.</strong> It catches common forms of a few commands. An <code>rsync --delete</code> with the wrong excludes gets past it. It is not a sandbox and doesn&rsquo;t replace backups.</li>
+          <li><strong>The guard knows a short list.</strong> It catches common forms of a few commands. An <code>rsync --delete</code> that protects one folder and forgets another gets past it. It is not a sandbox and doesn&rsquo;t replace backups.</li>
           <li><strong>The campaign approval is a prompt.</strong> It is not cryptographic, as described above.</li>
           <li><strong>The lessons come from one developer&rsquo;s stack:</strong> mostly a VPS, Cloudflare, systemd and Postgres. Nobody has shown yet that they suit other stacks as well.</li>
           <li><strong>The hooks and campaigns are for Claude Code only.</strong> The lessons and checks are markdown and shell, and the repo has an export script for Codex and similar tools.</li>

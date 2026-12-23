@@ -75,8 +75,8 @@ export default function InstallPage() {
         </p>
         <Commands lines={BEFORE} label="the check to run before a deploy" />
         <p>
-          The rsync check only asks for some <code>--exclude</code>. To make it ask for the folders that matter to you,
-          name them on the line after <code>VF=</code>:
+          The rsync check is content when one common folder, such as <code>uploads</code>, is protected. To make it ask
+          for every folder that matters to you, name them on the line after <code>VF=</code>:
         </p>
         <Commands lines={['export VF_RSYNC_REQUIRE="public/uploads data"']} label="the setting for required excludes" />
         <p>
@@ -120,12 +120,15 @@ export default function InstallPage() {
       <section className="stack" id="remove">
         <h2>Remove it</h2>
         <p>
-          Close your other Claude Code sessions first. Until the plugin is gone, each new session puts the lesson links
-          back. In the last one, take the links out:
+          While the plugin is still installed, take the lesson links out. In Claude Code, type:
         </p>
         <Commands lines={["/voidforge:setup --uninstall"]} label="the setup uninstall command" />
-        <p>Then close it too, and in a terminal:</p>
+        <p>Then, in a terminal:</p>
         <Commands lines={["claude plugin uninstall voidforge@voidforge", "claude plugin marketplace remove voidforge"]} label="the uninstall commands" />
+        <p>
+          If you installed version 24.0.0, run <code>claude plugin update voidforge@voidforge</code> and start a new
+          session before you do this. In that version, the next session put the links back.
+        </p>
         <p>
           To check, look in <code>~/.claude/rules/</code>. The only VoidForge files left there should be
           the ones that start with <code>voidforge-personal-</code>. Those are lessons you wrote yourself. They stay
@@ -136,8 +139,8 @@ export default function InstallPage() {
       <section className="stack" id="tested">
         <h2>What was tested</h2>
         <p>
-          On 22 December 2026 the terminal commands on this page were run in an empty home folder, on macOS with Claude
-          Code 2.1.357, with and without a GitHub SSH key. Setup and its uninstall were run as the script behind{" "}
+          On 23 December 2026 the install and uninstall commands on this page were run with VoidForge 24.0.1 in an empty
+          home folder, on macOS with Claude Code 2.1.357, with and without a GitHub SSH key. Setup and its uninstall were run as the script behind{" "}
           <code>/voidforge:setup</code>, and the guard was called directly, not from inside a live session. The
           repo&rsquo;s own tests run on macOS and Ubuntu. If a step fails for you, please{" "}
           <a href={`${REPO_URL}/issues`}>open an issue</a>.

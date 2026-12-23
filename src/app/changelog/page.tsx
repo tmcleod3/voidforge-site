@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 type Item = { text: string; children: string[] };
 
-/** The release entry uses paragraphs and bullets nested one level. Anything else fails the build. */
+/** A release entry uses paragraphs and bullets nested one level. Anything else fails the build. */
 function parseEntry(body: string) {
   const paragraphs: string[] = [];
   const items: Item[] = [];
@@ -35,8 +35,27 @@ for (const release of vf.earlier) {
   byMajor.set(major, [...(byMajor.get(major) ?? []), release]);
 }
 
+function ReleaseNotes({ release }: { release: (typeof vf.releases)[number] }) {
+  const { paragraphs, items, after } = parseEntry(release.body);
+  return (
+    <section className="page stack">
+      <h2>Version {release.version}</h2>
+      <p className="dateline"><time dateTime={release.date}>{formatDate(release.date)}</time></p>
+      {paragraphs.map((p) => <p key={p}>{inline(p)}</p>)}
+      <ul className="bullets">
+        {items.map((item) => (
+          <li key={item.text}>
+            {inline(item.text)}
+            {item.children.length > 0 && <ul>{item.children.map((c) => <li key={c}>{inline(c)}</li>)}</ul>}
+          </li>
+        ))}
+      </ul>
+      {after && <p>{inline(after)}</p>}
+    </section>
+  );
+}
+
 export default function ChangelogPage() {
-  const { paragraphs, items, after } = parseEntry(vf.release.body);
   return (
     <>
       <Poster title="title-changelog" alt="Changelog" ink="green" art="council" artAlt="A planning table: a man in a suit, a scarred old soldier and a young officer over a map, with a winged creature behind them">
@@ -44,20 +63,7 @@ export default function ChangelogPage() {
         <p>Using version 23? <Link href="/upgrade">Start with the upgrade steps</Link>.</p>
       </Poster>
 
-      <section className="page stack">
-        <h2>Version {vf.version}</h2>
-        <p className="dateline"><time dateTime={vf.release.date}>{formatDate(vf.release.date)}</time></p>
-        {paragraphs.map((p) => <p key={p}>{inline(p)}</p>)}
-        <ul className="bullets">
-          {items.map((item) => (
-            <li key={item.text}>
-              {inline(item.text)}
-              {item.children.length > 0 && <ul>{item.children.map((c) => <li key={c}>{inline(c)}</li>)}</ul>}
-            </li>
-          ))}
-        </ul>
-        {after && <p>{inline(after)}</p>}
-      </section>
+      {vf.releases.map((r) => <ReleaseNotes key={r.version} release={r} />)}
 
       <section className="page stack">
         <h2>Earlier releases</h2>

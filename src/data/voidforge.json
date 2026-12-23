@@ -1,6 +1,6 @@
 {
-  "version": "24.0.0",
-  "commit": "86ad42e324def151aeb6acaeaf3cc3fa638fc700",
+  "version": "24.0.1",
+  "commit": "63bcc53f844475de862780baf351163ab55bbc70",
   "areas": [
     {
       "slug": "deploy",
@@ -145,7 +145,7 @@
     {
       "slug": "host",
       "name": "Hosts and proxies",
-      "bytes": 5605,
+      "bytes": 5672,
       "paths": [
         "**/*.service",
         "**/*.timer",
@@ -185,7 +185,7 @@
           "trigger": "\"force HTTPS\" in nginx or Caddy, or an origin cert setup, behind a proxied Cloudflare zone.",
           "symptom": "`ERR_TOO_MANY_REDIRECTS` for every visitor. A valid cert on a sibling host proves nothing about this zone's mode.",
           "fix": "choose one. Either set the zone to Full (strict) and keep the origin redirect, or keep Flexible and remove the origin's HTTP→HTTPS 301. Check the mode via the API (token scope Zone:SSL Read) before you write the redirect.",
-          "verify": "count the hops, don't read config: `curl -sIL --max-redirs 10 http://host/ | grep -ci '^location:'` must be 0 or 1.",
+          "verify": "count the hops, don't read config: `curl -sIL --max-redirs 10 http://host/ | grep -ci '^location:'` must be 2 or fewer (http→https→www is normal); a loop runs into the cap of 10.",
           "check": "`vf-check redirect-loop <url>`",
           "source": "FR #344."
         },
@@ -764,7 +764,7 @@
     {
       "command": "rsync -az --delete ./dist/ prod:/srv/app/",
       "decision": "ask",
-      "reason": "VoidForge VF-01: rsync --delete with no --exclude/--filter deletes server-only files (uploads, avatars, data/). Add excludes or run with --dry-run --itemize-changes first. (Approve only if this is intended.)"
+      "reason": "VoidForge VF-01: rsync --delete excludes no runtime-content folder (uploads, avatars, media, storage, data, .env), so files that exist only on the server get deleted. Exclude them, use a filter file, or run with --dry-run --itemize-changes first. (Approve only if this is intended.)"
     },
     {
       "command": "rm -rf /srv/app/uploads",
@@ -803,7 +803,7 @@
     }
   ],
   "recordings": {
-    "checkFail": "FAIL  rsync-excludes  ./deploy.sh:5 rsync --delete with no --exclude/--filter\nFAIL  env-eval        ./deploy.sh:3 shell-expands .env values: export $(cat .env | xargs)\nPASS  remote-creds    no credentials in remote URLs\nPASS  git-sha         no fragile git ref reads",
+    "checkFail": "FAIL  rsync-excludes  ./deploy.sh:5 rsync --delete with no rule protecting a runtime-content folder (uploads|avatars|media|storage|data|shared|backups?|\\.env|user-?content)\nFAIL  env-eval        ./deploy.sh:3 shell-expands .env values: export $(cat .env | xargs)\nPASS  remote-creds    no credentials in remote URLs\nPASS  git-sha         no fragile git ref reads",
     "checkPass": "PASS  rsync-excludes  1 rsync --delete call(s), all with excludes\nPASS  env-eval        no eval-style .env loading\nPASS  remote-creds    no credentials in remote URLs\nPASS  git-sha         no fragile git ref reads",
     "probe": "note  spa-probe       catch-all detected: a nonexistent path returns 200\nFAIL  spa-probe       https://shop.example/api/health served text/html (SPA fallback?) instead of the endpoint",
     "missionPlan": "## M1 · Health endpoint\ncovers: R1\n\n```done_when\ntest -f health.json\ngrep -q '\"ok\": true' health.json\n```",
@@ -815,12 +815,20 @@
     "claude plugin install voidforge@voidforge",
     "claude plugin install voidforge-campaign@voidforge"
   ],
-  "release": {
-    "version": "24.0.0",
-    "date": "2026-12-22",
-    "title": "The Field Manual: VoidForge rebuilt as a Claude Code plugin",
-    "body": "v23's orchestration layer now exists natively in Claude Code: sub-agents, workflows, `/code-review`, `/security-review`, plan mode, memory and `/goal`. v24 keeps what native doesn't have, the production-failure corpus and the evidence-first review, and delivers it in order of reliability.\n\n- **Added**: a `voidforge` plugin.\n  - 50 field lessons as path-scoped rules.\n  - 7 executable checks (`vf-check`).\n  - A stateless `ask` guard hook for data-loss commands.\n  - The skills `lessons`, `preflight`, `debrief`, `review`, `ux`, `cast` and `setup`.\n  - Two agents, `vf-lens` and `vf-refuter`.\n  - Six review lenses.\n- **Added**: an optional `voidforge-campaign` plugin. `vf-mission` runs missions with hash-approved `done_when` checks, enforces one mission per commit, and keeps a claims table. Approval needs a human terminal, and a Stop hook enforces completion.\n- **Added**: `tools/unhook-v23.sh`, `tools/lint.sh`, `tools/export-codex.sh` and the `tests/run.sh` suite.\n- **Kept**: the characters, as a cast layer (about 120 tokens per session, toggled with `/voidforge:cast off`).\n- **Removed**:\n  - the Silver Surfer gate;\n  - 264 agent definitions;\n  - 33 commands;\n  - the 331-line CLAUDE.md;\n  - contextmeter (#407, #408);\n  - thumper;\n  - the wizard (treasury, cultivation, danger room, deep current, Tower PTY, heartbeat, provisioners);\n  - 9.4k lines of method docs.\n\n  All of it is preserved in `archive/v23/` and at tag `v23-final`.\n- **Deprecated**: the npm packages `voidforge-build` and `voidforge-build-methodology`."
-  },
+  "releases": [
+    {
+      "version": "24.0.1",
+      "date": "2026-12-23",
+      "title": "Guard and install fixes",
+      "body": "- **Fixed**: the VF-01 rsync guard and the `rsync-excludes` check now share one rule (`vf_rsync_risky` in `checks/lib.sh`).\n  - Each rsync in a command is judged on its own (split at `&&`, `||`, `;`, `|` and newlines; continued lines joined), so an exclude on one rsync no longer covers another.\n  - Comments, the `-e`/`--rsh` value and quotes are ignored; a leading `sudo` and a full path to rsync are recognised; `--del` counts as a delete.\n  - With `--delete-excluded`, only `P`/`protect` rules count as protection.\n  - A rule for something inside a runtime folder (`uploads/cache/`) no longer counts as protecting the folder.\n  - Known limits are listed next to the rule.\n- **Fixed**: `/voidforge:setup --uninstall` removes `~/.voidforge/installed`, so the SessionStart sync no longer re-links the rules.\n- **Fixed**: `tools/unhook-v23.sh` lists each file it removes or would remove.\n- **Fixed**: VF-16 text says a redirect chain must be 2 or fewer hops.\n- **Fixed**: the npm packages are described as to be deprecated (not yet done).\n- **Tests**: a 29-case rsync table run through both the guard and the check, plus one regression test per fix."
+    },
+    {
+      "version": "24.0.0",
+      "date": "2026-12-22",
+      "title": "The Field Manual: VoidForge rebuilt as a Claude Code plugin",
+      "body": "v23's orchestration layer now exists natively in Claude Code: sub-agents, workflows, `/code-review`, `/security-review`, plan mode, memory and `/goal`. v24 keeps what native doesn't have, the production-failure corpus and the evidence-first review, and delivers it in order of reliability.\n\n- **Added**: a `voidforge` plugin.\n  - 50 field lessons as path-scoped rules.\n  - 7 executable checks (`vf-check`).\n  - A stateless `ask` guard hook for data-loss commands.\n  - The skills `lessons`, `preflight`, `debrief`, `review`, `ux`, `cast` and `setup`.\n  - Two agents, `vf-lens` and `vf-refuter`.\n  - Six review lenses.\n- **Added**: an optional `voidforge-campaign` plugin. `vf-mission` runs missions with hash-approved `done_when` checks, enforces one mission per commit, and keeps a claims table. Approval needs a human terminal, and a Stop hook enforces completion.\n- **Added**: `tools/unhook-v23.sh`, `tools/lint.sh`, `tools/export-codex.sh` and the `tests/run.sh` suite.\n- **Kept**: the characters, as a cast layer (about 120 tokens per session, toggled with `/voidforge:cast off`).\n- **Removed**:\n  - the Silver Surfer gate;\n  - 264 agent definitions;\n  - 33 commands;\n  - the 331-line CLAUDE.md;\n  - contextmeter (#407, #408);\n  - thumper;\n  - the wizard (treasury, cultivation, danger room, deep current, Tower PTY, heartbeat, provisioners);\n  - 9.4k lines of method docs.\n\n  All of it is preserved in `archive/v23/` and at tag `v23-final`.\n- **To be deprecated** (after the release, not yet done): the npm packages `voidforge-build` and `voidforge-build-methodology`."
+    }
+  ],
   "earlier": [
     {
       "version": "23.27.0",
