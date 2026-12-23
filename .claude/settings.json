@@ -34,17 +34,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -f scripts/thumper/water-rings.sh ] && bash scripts/thumper/water-rings.sh || true"
-          }
-        ]
-      }
     ]
   }
 }
