@@ -159,7 +159,7 @@ export default function HomePage() {
           <Commands lines={vf.install.slice(0, 2)} label="the install commands" />
         </section>
 
-        <section className="section split">
+        <section className="section">
           <div className="stack">
             <h2>Meet the crew</h2>
             <p>

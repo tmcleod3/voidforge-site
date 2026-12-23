@@ -12,7 +12,7 @@ A new site for VoidForge 24. The review of the old one is in `docs/v24-review.md
 
 ### Added
 - Home, lessons (searchable, one page for each of the 50), how it works, install, upgrade from version 23, changelog.
-- The crew: the characters who run the skills, by name and in type only, on how it works and home.
+- The crew: the characters who run the skills, with the version 23 portraits reprinted in the cover's two inks, on how it works and home.
 - `npm run sync`, which generates the lessons, checks, crew, guard answers, terminal output and release notes from the VoidForge repo.
 - `scripts/check-site.mjs`, which checks the built site for broken links, lost old URLs and wrong commands.
 - Light and dark themes. Every page can be read without JavaScript.
@@ -22,7 +22,7 @@ A new site for VoidForge 24. The review of the old one is in `docs/v24-review.md
 - The content security policy no longer allows GitHub's API, GitHub avatars or Google Fonts.
 
 ### Removed
-- The version 23 pages, character portraits and their generators, and the unit tests for them.
+- The version 23 pages, the other character portraits and their generators, and the unit tests for them.
 - Tailwind, Framer Motion, MDX, Shiki, Fuse.js, Vitest and ts-prune.
 
 ---

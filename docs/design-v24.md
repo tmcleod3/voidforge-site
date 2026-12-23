@@ -19,9 +19,9 @@ Dark is a night edition, not an inversion: the cover turns to spruce with yellow
 
 **Layout.** Left aligned. Text lines under 72 characters. A lesson is a two-column record: field name, then text. On a phone the field name sits above the text.
 
-**Material.** Real output only, recorded from the v24 scripts. No illustration, no icons, no character art.
+**Material.** Real output only, recorded from the v24 scripts. No illustration and no icons, except the crew's portraits.
 
-**The crew.** The characters who run the skills appear as type: the name set large, the universe, the line that opens their skill, and the job. They get no colour, because colour belongs to the lesson areas. They come after the product and the install steps, never before.
+**The crew.** The characters who run the skills appear as printed plates: a square crop of the face in two inks, the cover's yellow `#FFC91F` on ink `#15231C`, never in full colour, because colour belongs to the lesson areas. The art is the v23 pulp art, whose halftone dots suit a printed manual. One file serves both themes: on spruce the dark ink sinks into the page. Beside the plate: the name set large, the universe, the line that opens their skill, and the job. They come after the product and the install steps, never before. The files are in `public/images/crew/`, at 192 pixels, and at 400 for the six who run a skill.
 
 **Motion.** None on load. The only things that change are answers to what the visitor does: choosing a command, typing a search, copying.
 

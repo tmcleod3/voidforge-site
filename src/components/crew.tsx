@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Portrait } from "@/components/portrait";
 import { Commands } from "@/components/terminal";
 import { reviewers, voices } from "@/data/crew";
 import { getLesson, lessonPath, vf } from "@/data/voidforge";
@@ -7,12 +8,15 @@ import { getLesson, lessonPath, vf } from "@/data/voidforge";
 const PLANTED = getLesson("VF-38");
 const PLANTED_LINE = PLANTED.fix.split(". ").at(-1);
 
-/** Home: names and jobs only. */
+/** Home: faces, names and jobs. */
 export function CrewShort() {
   return (
     <ul className="crew-short">
       {voices.map((v) => (
-        <li key={v.name}><strong>{v.name}</strong> <span>{v.does}</span></li>
+        <li key={v.name}>
+          <Portrait name={v.name} sizes="(min-width: 60rem) 11rem, 6rem" />
+          <div><h3>{v.name}</h3><p>{v.does}</p></div>
+        </li>
       ))}
     </ul>
   );
@@ -34,11 +38,12 @@ export function Crew() {
       <ul className="crew">
         {voices.map((v) => (
           <li key={v.name}>
-            <div>
+            <Portrait name={v.name} sizes="(min-width: 48rem) 12rem, 7rem" />
+            <div className="crew-name">
               <h3>{v.name}</h3>
               <p className="soft">{v.universe}</p>
             </div>
-            <div>
+            <div className="crew-job">
               <p className="crew-line">{v.line ?? PLANTED_LINE}</p>
               <p>
                 {v.does}{" "}
@@ -53,15 +58,15 @@ export function Crew() {
         <div className="stack">
           <h3>Thanos brings reviewers</h3>
           <p>Each one looks at the change for one thing only.</p>
-          <dl className="crew-list">
-            {reviewers.map((r) => <div key={r.lens}><dt>{r.name}</dt><dd>{r.does}</dd></div>)}
-          </dl>
+          <ul className="crew-list">
+            {reviewers.map((r) => <li key={r.lens}><Portrait name={r.name} /><p><strong>{r.name}</strong><span>{r.does}</span></p></li>)}
+          </ul>
         </div>
         <div className="stack">
           <h3>Then the villains arrive</h3>
           <p>Every serious finding goes to an adversary who tries to prove it wrong. They are called in this order.</p>
           <ol className="crew-list">
-            {refuters.map((r) => <li key={r.name}><strong>{r.name}</strong> <span className="soft">{r.universe}</span></li>)}
+            {refuters.map((r) => <li key={r.name}><Portrait name={r.name} /><p><strong>{r.name}</strong><span>{r.universe}</span></p></li>)}
           </ol>
         </div>
       </div>
@@ -87,7 +92,7 @@ export function Crew() {
         <table className="stacked">
           <thead><tr><th scope="col">Universe</th><th scope="col">Work</th><th scope="col">Lead</th></tr></thead>
           <tbody>
-            {universes.map((u) => <tr key={u.name}><th scope="row">{u.name}</th><td>{u.work[0].toUpperCase() + u.work.slice(1)}</td><td>{u.lead}</td></tr>)}
+            {universes.map((u) => <tr key={u.name}><th scope="row">{u.name}</th><td>{u.work[0].toUpperCase() + u.work.slice(1)}</td><td><span className="crew-lead"><Portrait name={u.lead} />{u.lead}</span></td></tr>)}
           </tbody>
         </table>
       </div>
