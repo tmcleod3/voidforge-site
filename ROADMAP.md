@@ -1,5 +1,7 @@
 # ROADMAP — VoidForge Marketing Site
 
+> This is the history of the version 23 site. The current plan is in `docs/PRD.md`.
+
 ## v18 — The Data Integrity Gate (COMPLETE — 2026-05-10)
 
 ADR-022 v1.1 + Phase 2 tests. Bundled with Site v2.14.0 release. /architect --plan and /campaign --plan synthesis (23 total agent passes across two plan-mode commands) surfaced one architectural critique (Phase reshuffle), two latent bugs (sentinel/engage invisibility, dead exports), and three doc bugs in ADR-022 v1.0. All addressed.

@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ---
 
+## [Site v3.0.0] - 2026-12-22
+
+A new site for VoidForge 24. The review of the old one is in `docs/v24-review.md`.
+
+### Added
+- Home, lessons (searchable, one page for each of the 50), how it works, install, upgrade from version 23, changelog.
+- `npm run sync`, which generates the lessons, checks, guard answers, terminal output and release notes from the VoidForge repo.
+- `scripts/check-site.mjs`, which checks the built site for broken links, lost old URLs and wrong commands.
+- Light and dark themes. Every page can be read without JavaScript.
+
+### Changed
+- All 156 old URLs in the sitemap redirect to the page that replaces them.
+- The content security policy no longer allows GitHub's API, GitHub avatars or Google Fonts.
+
+### Removed
+- The version 23 pages, character portraits and their generators, and the unit tests for them.
+- Tailwind, Framer Motion, MDX, Shiki, Fuse.js, Vitest and ts-prune.
+
+---
+
 ## [Site v2.15.1] - 2026-06-15
 
 ### Added
