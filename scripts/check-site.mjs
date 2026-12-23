@@ -33,6 +33,11 @@ for (const [url, { body }] of pages) {
     const why = problem(new URL(href.replaceAll("&amp;", "&"), `https://voidforge.build${url}`).href);
     if (why) errors.push(`${url}: link to ${href}: ${why}`);
   }
+  for (const [, src, srcSet] of body.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"|\ssrcSet="([^"]+)"/gi)) {
+    for (const file of src ? [src] : srcSet.split(",").map((s) => s.trim().split(" ")[0])) {
+      if (!fs.existsSync(path.join(out, file))) errors.push(`${url}: no image at ${file}`);
+    }
+  }
 }
 
 const redirects = json("vercel.json").redirects.filter((r) => !r.has);

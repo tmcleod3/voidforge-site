@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLesson, lessonPath, vf } from "@/data/voidforge";
 
-/** A lesson number on its area's coloured tab. */
+/** A lesson number on its series' colour. */
 export function LessonTab({ id, link = false }: { id: string; link?: boolean }) {
   const area = getLesson(id).area.slug;
   return link ? (
@@ -11,10 +11,10 @@ export function LessonTab({ id, link = false }: { id: string; link?: boolean }) 
   );
 }
 
-/** The manual's thumb index: one tab per area. */
-export function ThumbIndex({ current }: { current?: string }) {
+/** The six series of lessons. */
+export function SeriesIndex({ current }: { current?: string }) {
   return (
-    <nav className="thumbs" aria-label="Lesson areas">
+    <nav className="series" aria-label="Lesson areas">
       <ul>
         {vf.areas.map((a) => (
           <li key={a.slug}>

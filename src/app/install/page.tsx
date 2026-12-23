@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Host, Poster } from "@/components/comic";
 import { Commands } from "@/components/terminal";
+import { portrait } from "@/data/crew";
 import { REPO_URL } from "@/data/site";
 import { lessons, vf } from "@/data/voidforge";
 
@@ -17,21 +19,17 @@ const AFTER = [`if [ -x "$VF" ]; then "$VF" spa-probe "$URL" /api/health '"ok":t
 
 export default function InstallPage() {
   return (
-    <div className="wrap">
-      <header className="page-head">
-        <h1>Install</h1>
+    <>
+      <Poster title="title-install" alt="Install" ink="orange" art="toolbox" artAlt="An open toolbox with a glowing screen in the lid, light and spanners bursting out">
         <p>Two steps, and a third to check that it worked. Coming from version 23? <Link href="/upgrade">Remove the old hooks first</Link>.</p>
-      </header>
-
-      <section className="section stack" style={{ marginTop: "3rem" }} id="need">
-        <h2>What you need</h2>
+        <h2 id="need">What you need</h2>
         <ul className="bullets">
           <li><a href="https://code.claude.com/docs/en/overview">Claude Code</a>, on macOS or Linux.</li>
           <li><code>jq</code>. The hooks do nothing without it. Install it with <code>brew install jq</code> or <code>apt install jq</code>.</li>
         </ul>
-      </section>
+      </Poster>
 
-      <ol className="ranked section" style={{ marginTop: "3rem" }}>
+      <ol className="page steps steps-wide">
         <li><div className="stack">
           <h2>Install the plugin</h2>
           <p>In a terminal, outside Claude Code:</p>
@@ -66,7 +64,9 @@ export default function InstallPage() {
         </div></li>
       </ol>
 
-      <section className="section stack" id="wire">
+      <section className="page hosted" id="wire">
+        <Host art="kusanagi" alt={portrait("Kusanagi").alt} says="Target acquired. Deploying." />
+        <div className="stack">
         <h2>Add the checks to your deploy script</h2>
         <p>
           This is the step that pays off most, because it works with no model involved. The first check reads the files in
@@ -75,8 +75,8 @@ export default function InstallPage() {
         </p>
         <Commands lines={BEFORE} label="the check to run before a deploy" />
         <p>
-          The rsync check only asks for some <code>--exclude</code>. To make it ask for the folders that matter to you,
-          name them on the line after <code>VF=</code>:
+          The rsync check is content when one common folder, such as <code>uploads</code>, is protected. To make it ask
+          for every folder that matters to you, name them on the line after <code>VF=</code>:
         </p>
         <Commands lines={['export VF_RSYNC_REQUIRE="public/uploads data"']} label="the setting for required excludes" />
         <p>
@@ -89,18 +89,11 @@ export default function InstallPage() {
           VoidForge repo at a fixed commit and call <code>plugins/voidforge/bin/vf-check</code> from it. Or run{" "}
           <code>/voidforge:preflight</code> and let Claude propose the change for you.
         </p>
+        </div>
       </section>
 
-      <section className="section stack" id="campaign">
-        <h2>Optional: campaigns</h2>
-        <p>
-          For longer builds that must prove each step, there is a second plugin.{" "}
-          <Link href="/how-it-works#campaign">Read how campaigns work</Link> before you add it.
-        </p>
-        <Commands lines={[installCampaign]} label="the campaign install command" />
-      </section>
-
-      <section className="section stack" id="next">
+      <div className="page duo">
+      <section className="stack" id="next">
         <h2>What you can run</h2>
         <ul className="bullets">
           <li><code>/voidforge:preflight</code> before a deploy.</li>
@@ -113,16 +106,29 @@ export default function InstallPage() {
           want that, run <code>/voidforge:cast off</code>.
         </p>
       </section>
+      <section className="stack" id="campaign">
+        <h2>Optional: campaigns</h2>
+        <p>
+          For longer builds that must prove each step, there is a second plugin.{" "}
+          <Link href="/how-it-works#campaign">Read how campaigns work</Link> before you add it.
+        </p>
+        <Commands lines={[installCampaign]} label="the campaign install command" />
+      </section>
+      </div>
 
-      <section className="section stack" id="remove">
+      <div className="page duo">
+      <section className="stack" id="remove">
         <h2>Remove it</h2>
         <p>
-          Close your other Claude Code sessions first. Until the plugin is gone, each new session puts the lesson links
-          back. In the last one, take the links out:
+          While the plugin is still installed, take the lesson links out. In Claude Code, type:
         </p>
         <Commands lines={["/voidforge:setup --uninstall"]} label="the setup uninstall command" />
-        <p>Then close it too, and in a terminal:</p>
+        <p>Then, in a terminal:</p>
         <Commands lines={["claude plugin uninstall voidforge@voidforge", "claude plugin marketplace remove voidforge"]} label="the uninstall commands" />
+        <p>
+          If you installed version 24.0.0, run <code>claude plugin update voidforge@voidforge</code> and start a new
+          session before you do this. In that version, the next session put the links back.
+        </p>
         <p>
           To check, look in <code>~/.claude/rules/</code>. The only VoidForge files left there should be
           the ones that start with <code>voidforge-personal-</code>. Those are lessons you wrote yourself. They stay
@@ -130,16 +136,17 @@ export default function InstallPage() {
         </p>
       </section>
 
-      <section className="section stack" id="tested">
+      <section className="stack" id="tested">
         <h2>What was tested</h2>
         <p>
-          On 22 December 2026 the terminal commands on this page were run in an empty home folder, on macOS with Claude
-          Code 2.1.357, with and without a GitHub SSH key. Setup and its uninstall were run as the script behind{" "}
+          On 23 December 2026 the install and uninstall commands on this page were run with VoidForge 24.0.1 in an empty
+          home folder, on macOS with Claude Code 2.1.357, with and without a GitHub SSH key. Setup and its uninstall were run as the script behind{" "}
           <code>/voidforge:setup</code>, and the guard was called directly, not from inside a live session. The
           repo&rsquo;s own tests run on macOS and Ubuntu. If a step fails for you, please{" "}
           <a href={`${REPO_URL}/issues`}>open an issue</a>.
         </p>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

@@ -2,7 +2,7 @@
 // Reads the VoidForge repo and writes src/data/voidforge.json. Every lesson, check, count,
 // command and piece of terminal output on the site comes from here.
 //
-//   npm run sync                 clone main into a temp folder and read it
+//   npm run sync                 clone the main branch into a temp folder and read it
 //   npm run sync -- <checkout>   read a local checkout instead
 //
 // Terminal output is recorded by running the real scripts against small sample projects made in
@@ -188,6 +188,7 @@ const latest = must(changelog[0], "latest release");
 const version = JSON.parse(read("plugins/voidforge/.claude-plugin/plugin.json")).version;
 if (latest.version !== version) throw new Error(`sync: changelog says ${latest.version}, plugin says ${version}`);
 
+const current = (r) => r.version.split(".")[0] === version.split(".")[0];
 const data = {
   version,
   commit: run("git", ["-C", src, "rev-parse", "HEAD"], tmp).out,
@@ -202,8 +203,9 @@ const data = {
     missionPlan: missions.trim(), missionFail: missionFail.out, missionPass: missionPass.out,
   },
   install,
-  release: { ...latest, body: latest.body.replace(/^### .+\n+/, "") },
-  earlier: changelog.slice(1).map(({ version, date, title }) => ({ version, date, title })),
+  // The current major version in full, newest first. Older ones by title only.
+  releases: changelog.filter(current).map((r) => ({ ...r, body: r.body.replace(/^### .+\n+/, "") })),
+  earlier: changelog.filter((r) => !current(r)).map(({ version, date, title }) => ({ version, date, title })),
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(data, null, 2) + "\n");

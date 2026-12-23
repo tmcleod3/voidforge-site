@@ -35,6 +35,7 @@
     }
   ],
   "redirects": [
+    { "source": "/images/og-image.png", "destination": "/images/og-image.jpg", "permanent": true },
     {
       "source": "/:path*",
       "has": [

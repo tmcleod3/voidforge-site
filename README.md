@@ -32,6 +32,7 @@ Lessons, checks, guard answers, terminal output and release notes come from the 
 - `src/data/upgrade.ts`: what replaced each version 23 command
 - `scripts/old-urls.json`: every URL of the old site. Each must redirect to something that exists (`vercel.json`).
 - `docs/PRD.md`, `docs/design-v24.md`: what the site is for, and how it should look
+- `scripts/make-art.mjs`, `scripts/make-lettering.py`: cut the pictures and draw the page titles. Run by hand
 - `scripts/og-image.html`: the source of the share image
 
 ## Licence

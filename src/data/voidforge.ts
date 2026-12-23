@@ -55,7 +55,8 @@ interface VoidForge {
   guard: GuardAnswer[];
   recordings: Record<"checkFail" | "checkPass" | "probe" | "missionPlan" | "missionFail" | "missionPass", string>;
   install: string[];
-  release: Release & { body: string };
+  /** Every release of the current major version, newest first. */
+  releases: (Release & { body: string })[];
   earlier: Release[];
 }
 

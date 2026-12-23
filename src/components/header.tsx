@@ -3,9 +3,9 @@ import { nav, REPO_URL } from "@/data/site";
 
 export function Header() {
   return (
-    <header className="masthead">
-      <div className="wrap masthead-row">
-        <Link href="/" className="wordmark">VoidForge</Link>
+    <header className="topstrip">
+      <div className="topstrip-row">
+        <Link href="/" className="topstrip-name">VoidForge</Link>
         <nav aria-label="Main">
           <ul>
             {nav.map((item) => (

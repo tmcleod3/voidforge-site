@@ -52,7 +52,7 @@ All permanent redirects, in `vercel.json`. The full list of old URLs is in `scri
 - Lessons, checks, skills, version, release list and all terminal output come from the VoidForge repo through `npm run sync`. It writes `src/data/voidforge.json` with the commit it read. The footer shows that commit.
 - Terminal output is recorded by running the real scripts, never typed by hand.
 - "About 400 field reports" is the author's figure, from the v24 README.
-- No users, quotes, logos, benchmarks or download counts. There is no GitHub release for v24.0.0 yet, so the site does not link to one.
+- No users, quotes, logos, benchmarks or download counts. The site does not link to a GitHub release.
 
 ## How we'll know it works
 

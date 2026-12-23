@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Art, type ArtName } from "@/components/comic";
 import { JsonLd } from "@/components/json-ld";
 import { LessonRecord } from "@/components/lesson-record";
-import { LessonTab, ThumbIndex } from "@/components/tabs";
+import { SeriesIndex } from "@/components/tabs";
 import { REPO_URL, SITE_URL } from "@/data/site";
 import { getLesson, lessonPath, lessons, vf } from "@/data/voidforge";
 import { inline, plain, sentence } from "@/lib/inline";
@@ -32,42 +33,43 @@ export default async function LessonPage(props: Props) {
   const guarded = vf.guard.some((g) => g.reason?.startsWith(`VoidForge ${lesson.id}:`));
 
   return (
-    <div className="wrap page-head">
+    <>
       <JsonLd data={{
         "@type": "TechArticle", headline: plain(lesson.title), description: plain(lesson.symptom),
         url: `${SITE_URL}${lessonPath(lesson.id)}`, isPartOf: { "@type": "WebSite", name: "VoidForge", url: SITE_URL },
       }} />
-      <div className="with-thumbs">
-        <ThumbIndex current={area.slug} />
-        <article>
-          <header className="lesson-head">
-            <LessonTab id={lesson.id} />
+      <article className="page lesson" data-area={area.slug}>
+        <header className="lesson-head">
+          <div className="lesson-title">
+            <p className="lesson-no"><Link href={`/lessons#${area.slug}`}>{area.name}</Link> <b>{lesson.id}</b></p>
             <h1>{inline(lesson.title)}</h1>
-          </header>
-          <div style={{ marginTop: "2rem" }}><LessonRecord lesson={lesson} /></div>
+          </div>
+          <Art name={`area-${area.slug}` as ArtName} alt="" eager />
+        </header>
+        <LessonRecord lesson={lesson} />
 
-          <section className="section stack" style={{ marginTop: "3rem" }}>
-            <h2>Have your agent warned about this</h2>
-            <p>
-              <Link href="/install">VoidForge</Link>, a free Claude Code plugin, carries this lesson.{" "}
-              {check && <>Its <code>{check.name}</code> check can fail a deploy that has this problem, with no model involved. After setup, <code>vf-check</code> is in <code>~/.voidforge/bin/</code>. </>}
-              {guarded && <>Its guard makes Claude Code ask you before the command runs. </>}
-              Claude reads the lesson when it opens a matching file:
-            </p>
-            <p>{area.paths.slice(0, 6).map((p, i) => <span key={p}>{i > 0 && ", "}<code>{p}</code></span>)}
-              {area.paths.length > 6 && <> and {area.paths.length - 6} more patterns</>}.</p>
-          </section>
-
-          <nav className="section pager" style={{ marginTop: "3rem" }} aria-label="More lessons">
-            <p>{previous && <Link href={lessonPath(previous.id)}><strong>Previous, {previous.id}</strong>{plain(previous.title)}</Link>}</p>
-            <p>{next && <Link href={lessonPath(next.id)}><strong>Next, {next.id}</strong>{plain(next.title)}</Link>}</p>
-          </nav>
-          <p className="soft" style={{ marginTop: "2rem" }}>
-            <a href={`${REPO_URL}/blob/${vf.commit}/plugins/voidforge/rules/${area.slug}.md`}>See this lesson in the VoidForge repo</a>.
-            In the source line, FR numbers are VoidForge field reports.
+        <section className="panel stack lesson-more" data-ink="yellow">
+          <h2>Have your agent warned about this</h2>
+          <p>
+            <Link href="/install">VoidForge</Link>, a free Claude Code plugin, carries this lesson.{" "}
+            {check && <>Its <code>{check.name}</code> check can fail a deploy that has this problem, with no model involved. After setup, <code>vf-check</code> is in <code>~/.voidforge/bin/</code>. </>}
+            {guarded && <>Its guard makes Claude Code ask you before the command runs. </>}
+            Claude reads the lesson when it opens a matching file:
           </p>
-        </article>
-      </div>
-    </div>
+          <p>{area.paths.slice(0, 6).map((p, i) => <span key={p}>{i > 0 && ", "}<code>{p}</code></span>)}
+            {area.paths.length > 6 && <> and {area.paths.length - 6} more patterns</>}.</p>
+        </section>
+
+        <nav className="pager" aria-label="More lessons">
+          {previous && <Link href={lessonPath(previous.id)} data-area={previous.area.slug}><strong>Previous, {previous.id}</strong><span>{plain(previous.title)}</span></Link>}
+          {next && <Link href={lessonPath(next.id)} data-area={next.area.slug} className="pager-next"><strong>Next, {next.id}</strong><span>{plain(next.title)}</span></Link>}
+        </nav>
+        <SeriesIndex current={area.slug} />
+        <p className="lesson-source">
+          <a href={`${REPO_URL}/blob/${vf.commit}/plugins/voidforge/rules/${area.slug}.md`}>See this lesson in the VoidForge repo</a>.
+          In the source line, FR numbers are VoidForge field reports.
+        </p>
+      </article>
+    </>
   );
 }

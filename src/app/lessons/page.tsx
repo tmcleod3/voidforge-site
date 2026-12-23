@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Art, type ArtName, Poster } from "@/components/comic";
 import { LessonSearch } from "@/components/lesson-search";
-import { LessonTab, ThumbIndex } from "@/components/tabs";
+import { LessonTab, SeriesIndex } from "@/components/tabs";
+import { portrait } from "@/data/crew";
 import { lessonPath, lessons, vf } from "@/data/voidforge";
 import { inline, plain, sentence } from "@/lib/inline";
 
@@ -13,43 +15,43 @@ export const metadata: Metadata = {
 
 export default function LessonsPage() {
   return (
-    <div className="wrap">
-      <header className="page-head">
-        <h1>Lessons</h1>
+    <>
+      <Poster title="title-lessons" alt="The lessons" ink="red" art="batman" artAlt={portrait("Batman").alt} says="Every edge case. Every time.">
         <p>
           {lessons.length} ways that software breaks after the tests pass, or while you are shipping it. You can use
           them without installing anything.
         </p>
-      </header>
-      <div className="with-thumbs section" style={{ marginTop: "2.5rem" }}>
-        <ThumbIndex />
-        <div>
-          <LessonSearch total={lessons.length} />
-          {vf.areas.map((area) => (
-            <section key={area.slug} id={area.slug} data-lesson-area className="section" style={{ marginTop: "3.5rem" }}>
+      </Poster>
+      <div className="page">
+        <LessonSearch total={lessons.length} />
+        <SeriesIndex />
+        {vf.areas.map((area) => (
+          <section key={area.slug} id={area.slug} data-lesson-area data-area={area.slug} className="back-issues">
+            <div className="back-cover">
               <div className="area-head">
                 <h2>{area.name}</h2>
-                <p className="soft">{area.lessons.length} lessons</p>
+                <p>{area.lessons.length} lessons</p>
               </div>
-              <ul className="lesson-list">
-                {area.lessons.map((l) => (
-                  <li
-                    key={l.id}
-                    data-search={plain([l.id, area.name, l.title, l.symptom, l.trigger, l.fix].join(" ")).toLowerCase()}
-                    data-check={l.check ? "true" : undefined}
-                  >
-                    <LessonTab id={l.id} />
-                    <div>
-                      <h3><Link href={lessonPath(l.id)}>{inline(l.title)}</Link></h3>
-                      <p>{inline(sentence(l.symptom))}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+              <Art name={`area-${area.slug}` as ArtName} alt="" />
+            </div>
+            <ul className="lesson-list">
+              {area.lessons.map((l) => (
+                <li
+                  key={l.id}
+                  data-search={plain([l.id, area.name, l.title, l.symptom, l.trigger, l.fix].join(" ")).toLowerCase()}
+                  data-check={l.check ? "true" : undefined}
+                >
+                  <LessonTab id={l.id} />
+                  <div>
+                    <h3><Link href={lessonPath(l.id)}>{inline(l.title)}</Link></h3>
+                    <p>{inline(sentence(l.symptom))}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
-    </div>
+    </>
   );
 }
