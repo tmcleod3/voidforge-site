@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Poster } from "@/components/comic";
 import { REPO_URL } from "@/data/site";
 import { formatDate, vf } from "@/data/voidforge";
 import { inline } from "@/lib/inline";
@@ -37,15 +38,15 @@ for (const release of vf.earlier) {
 export default function ChangelogPage() {
   const { paragraphs, items, after } = parseEntry(vf.release.body);
   return (
-    <div className="wrap">
-      <header className="page-head">
-        <h1>Changelog</h1>
+    <>
+      <Poster title="title-changelog" alt="Changelog" ink="green" art="council" artAlt="A planning table: a man in a suit, a scarred old soldier and a young officer over a map, with a winged creature behind them">
+        <p>What changed in version {vf.version.split(".")[0]}, and every release before it.</p>
         <p>Using version 23? <Link href="/upgrade">Start with the upgrade steps</Link>.</p>
-      </header>
+      </Poster>
 
-      <section className="section stack" style={{ marginTop: "3rem" }}>
+      <section className="page stack">
         <h2>Version {vf.version}</h2>
-        <p className="soft"><time dateTime={vf.release.date}>{formatDate(vf.release.date)}</time></p>
+        <p className="dateline"><time dateTime={vf.release.date}>{formatDate(vf.release.date)}</time></p>
         {paragraphs.map((p) => <p key={p}>{inline(p)}</p>)}
         <ul className="bullets">
           {items.map((item) => (
@@ -58,7 +59,7 @@ export default function ChangelogPage() {
         {after && <p>{inline(after)}</p>}
       </section>
 
-      <section className="section stack">
+      <section className="page stack">
         <h2>Earlier releases</h2>
         <p>
           These describe software that version 24 replaced. The full notes are in{" "}
@@ -72,7 +73,7 @@ export default function ChangelogPage() {
                 {releases.map((r) => (
                   <li key={r.version}>
                     <strong>{r.version}</strong>
-                    <time dateTime={r.date} className="soft">{formatDate(r.date)}</time>
+                    <time dateTime={r.date}>{formatDate(r.date)}</time>
                     <span>{inline(r.title)}</span>
                   </li>
                 ))}
@@ -81,6 +82,6 @@ export default function ChangelogPage() {
           ))}
         </div>
       </section>
-    </div>
+    </>
   );
 }

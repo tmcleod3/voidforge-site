@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Poster } from "@/components/comic";
 import { Commands } from "@/components/terminal";
 import { REPO_URL } from "@/data/site";
 import { oldCommands } from "@/data/upgrade";
@@ -13,9 +14,8 @@ export const metadata: Metadata = {
 
 export default function UpgradePage() {
   return (
-    <div className="wrap">
-      <header className="page-head">
-        <h1>Upgrade from version 23</h1>
+    <>
+      <Poster title="title-upgrade" alt="Upgrade" after="from version 23" ink="blue" art="officer" artAlt="A naval officer in a blue uniform, bent over a chart with a pencil, under a huge moon">
         <p>
           Version 24 is a rebuild, not an update. Claude Code now does most of what version 23 built by hand, so what
           is left is the part it lacks: the lessons, the checks and the review.
@@ -28,9 +28,9 @@ export default function UpgradePage() {
             <li><a href="#patterns">Code patterns</a></li>
           </ul>
         </nav>
-      </header>
+      </Poster>
 
-      <ol className="ranked section" id="steps">
+      <ol className="page steps" id="steps">
         <li><div className="stack">
           <h2>Get the upgrade script</h2>
           <p>It compares your files with the old version, so it needs the repo:</p>
@@ -69,7 +69,7 @@ export default function UpgradePage() {
         </div></li>
       </ol>
 
-      <section className="section stack" id="commands">
+      <section className="page stack" id="commands">
         <h2>What replaced each command</h2>
         <div className="table-scroll">
           <table className="stacked">
@@ -86,7 +86,8 @@ export default function UpgradePage() {
         </div>
       </section>
 
-      <section className="section stack" id="removed">
+      <div className="page duo">
+      <section className="stack" id="removed">
         <h2>What was removed</h2>
         <ul className="bullets">
           <li>The agent definitions. Claude Code starts its own sub-agents now. The <Link href="/how-it-works#cast">character names</Link> are still there.</li>
@@ -101,7 +102,7 @@ export default function UpgradePage() {
         </p>
       </section>
 
-      <section className="section stack" id="patterns">
+      <section className="stack" id="patterns">
         <h2>Code patterns</h2>
         <p>
           The pattern pages are gone from this site. The files are unchanged in{" "}
@@ -109,6 +110,7 @@ export default function UpgradePage() {
           guarded against are now <Link href="/lessons">lessons</Link>.
         </p>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

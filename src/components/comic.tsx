@@ -26,6 +26,45 @@ export function Art({ name, alt, at, eager, className }: { name: string; alt: st
   );
 }
 
+const LETTERING = {
+  "title-lessons": [1773, 366], "title-how": [2099, 365], "title-install": [1059, 367],
+  "title-upgrade": [1246, 367], "title-changelog": [1594, 354], "title-lost": [2061, 372],
+} as const;
+
+/** The film poster that opens every page but home: a sunburst, the title from scripts/make-lettering.py, and a picture. */
+export function Poster({ title, alt, after, ink, art, artAlt, says, children }: {
+  title: keyof typeof LETTERING; alt: string; after?: string; ink: string; art: ArtName; artAlt: string; says?: string; children: ReactNode;
+}) {
+  const [width, height] = LETTERING[title];
+  return (
+    <header className="poster" data-ray={ink}>
+      <div className="poster-main">
+        <h1>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/images/comic/${title}.svg`} alt={alt} width={width} height={height}
+            style={{ width: `min(100%, ${(8.5 * width / height).toFixed(1)}rem)` }} />
+          {after && <span>{after}</span>}
+        </h1>
+        <div className="poster-text">{children}</div>
+      </div>
+      <div className="poster-art panel">
+        <Art name={art} alt={artAlt} at="(min-width: 60rem) 24rem, 100vw" eager />
+        {says && <Balloon>{says}</Balloon>}
+      </div>
+    </header>
+  );
+}
+
+/** A crew member presenting the part of the site their skill does. The line is one of Tom's. */
+export function Host({ art, alt, says }: { art: ArtName; alt: string; says: string }) {
+  return (
+    <div className="host panel">
+      <Art name={art} alt={alt} at="(min-width: 60rem) 18rem, 90vw" />
+      <Balloon>{says}</Balloon>
+    </div>
+  );
+}
+
 /** A sheet of newsprint lying in the void. */
 export function Page({ folio, id, label, children }: { folio: number; id?: string; label: string; children: ReactNode }) {
   return (

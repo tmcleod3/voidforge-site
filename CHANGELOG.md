@@ -11,12 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 A new site for VoidForge 24. The review of the old one is in `docs/v24-review.md`.
 
 ### Added
-- Home as a comic book and the crew as a 1950s film programme, built on the version 23 design: its lettering, colours, star field and art. The other pages follow once the direction is agreed. See `docs/design-v24.md`.
+- The whole site as a 1960s comic with a 1950s science-fiction film in the middle, built on the version 23 design: its lettering, colours, star field and art. See `docs/design-v24.md`.
 - Home, lessons (searchable, one page for each of the 50), how it works, install, upgrade from version 23, changelog.
 - The crew: the characters who run the skills, with their version 23 portraits in full colour, on how it works and home.
 - `npm run sync`, which generates the lessons, checks, crew, guard answers, terminal output and release notes from the VoidForge repo.
 - `scripts/check-site.mjs`, which checks the built site for broken links, lost old URLs and wrong commands.
-- Light and dark themes. Every page can be read without JavaScript.
+- A dimmer page for people who prefer dark. Every page can be read without JavaScript.
 
 ### Changed
 - All 156 old URLs in the sitemap redirect to the page that replaces them.

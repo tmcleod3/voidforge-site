@@ -30,7 +30,7 @@ function CoverArt({ nose }: { nose?: boolean }) {
 
 export default function HomePage() {
   return (
-    <div className="comic void">
+    <>
       <JsonLd data={{
         "@type": "SoftwareApplication", name: "VoidForge", description: DESCRIPTION, url: SITE_URL,
         applicationCategory: "DeveloperApplication", operatingSystem: "macOS, Linux", softwareVersion: vf.version,
@@ -48,7 +48,7 @@ export default function HomePage() {
           <p>MIT licence</p>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="cv-mast" src="/images/comic/voidforge.svg" alt="VoidForge" width={1018} height={351} />
+        <img className="cv-mast" src="/images/comic/voidforge.svg" alt="VoidForge" width={1018} height={364} />
         <CoverArt nose />
         <div className="cv-lead">
           <h1 id="cover">{shell(TAGLINE)}</h1>
@@ -274,6 +274,6 @@ export default function HomePage() {
           </aside>
         </div>
       </Page>
-    </div>
+    </>
   );
 }

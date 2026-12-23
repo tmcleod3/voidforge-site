@@ -39,6 +39,7 @@ export function LessonSearch({ total }: { total: number }) {
         if (match) inArea++;
       });
       section.hidden = inArea === 0;
+      section.toggleAttribute("data-filtered", groups.length > 0 || checksOnly);
       const areaTotal = section.querySelector<HTMLElement>(".area-head p");
       if (areaTotal) areaTotal.hidden = groups.length > 0 || checksOnly;
       count += inArea;
@@ -63,7 +64,7 @@ export function LessonSearch({ total }: { total: number }) {
         </label>
         <p aria-live="polite">{shown === total ? `${total} lessons` : `${shown} of ${total} lessons`}</p>
       </div>
-      {partial && <p className="soft">No lesson has all of those words. These come closest.</p>}
+      {partial && <p >No lesson has all of those words. These come closest.</p>}
       {shown === 0 && (
         <div className="search-empty">
           <p>No lesson matches. Try fewer words, or one of these:</p>

@@ -39,12 +39,12 @@ export function CrewCovers() {
 export function Crew() {
   const { refuters, universes, example } = vf.crew;
   return (
-    <section className="comic void film" id="cast" aria-labelledby="cast-title">
+    <section className="film" id="cast" aria-labelledby="cast-title">
       <div className="film-card">
         <Art name="crowd" at="100vw" alt="Dozens of heroes in silhouette leaping from the light above a great anvil, while a crowd looks on" />
         <h2 id="cast-title">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/comic/the-crew.svg" alt="The crew" width={1018} height={392} loading="lazy" />
+          <img src="/images/comic/the-crew.svg" alt="The crew" width={1018} height={368} loading="lazy" />
         </h2>
         <p className="film-tag">Nine universes! One forge!</p>
       </div>
@@ -73,7 +73,7 @@ export function Crew() {
       </div>
       <ul className="reel">
         {reviewers.map((r) => (
-          <li key={r.lens}><Face name={r.name} at="(min-width: 60rem) 13rem, 60vw" /><strong>{r.name}</strong><span>{r.does}</span></li>
+          <li key={r.lens}><Face name={r.name} at="(min-width: 60rem) 14rem, 45vw" /><strong>{r.name}</strong><span>{r.does}</span></li>
         ))}
       </ul>
 
@@ -83,7 +83,7 @@ export function Crew() {
       </div>
       <ol className="reel reel-villains">
         {refuters.map((r) => (
-          <li key={r.name}><Face name={r.name} at="(min-width: 60rem) 15rem, 60vw" /><strong>{r.name}</strong><span>{r.universe}</span></li>
+          <li key={r.name}><Face name={r.name} at="(min-width: 60rem) 13rem, 45vw" /><strong>{r.name}</strong><span>{r.universe}</span></li>
         ))}
       </ol>
 
@@ -108,7 +108,7 @@ export function Crew() {
         <ul className="universes">
           {universes.map((u) => (
             <li key={u.name} data-universe={u.name}>
-              <Face name={u.lead} at="8rem" />
+              <Face name={u.lead} at="5rem" />
               <div><strong>{u.name}</strong><span>{u.work[0].toUpperCase() + u.work.slice(1)}</span><span>Lead: {u.lead}</span></div>
             </li>
           ))}
