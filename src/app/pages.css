@@ -145,6 +145,7 @@ tr:target { background: var(--yellow); }
 .record dt { font-family: var(--shout); font-size: 1.4rem; letter-spacing: 0.02em; line-height: 1.1; padding: 0.7rem 1rem 0; }
 .record dd { margin: 0; padding: 0.3rem 1rem 0.95rem; max-width: calc(var(--measure) + 2.5rem); font-size: 1.1rem; line-height: 1.65; }
 .record [data-field="source"] dd { font-size: 1rem; }
+.record dd ul { margin: 0.5rem 0; padding-left: 1.2rem; }
 .comic .lesson-more h2 { font-size: clamp(1.7rem, 1.4rem + 1.2vw, 2.3rem); }
 .pager { display: grid; gap: var(--gutter); }
 .pager a { display: block; background: var(--plate); border: 4px solid var(--line); padding: 0.8rem 1rem; line-height: 1.4; text-decoration: none; }
