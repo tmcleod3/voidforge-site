@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { LessonSearch } from "@/components/lesson-search";
+import { LessonTab, ThumbIndex } from "@/components/tabs";
+import { lessonPath, lessons, vf } from "@/data/voidforge";
+import { inline, plain, sentence } from "@/lib/inline";
+
+export const metadata: Metadata = {
+  title: "Production lessons, by symptom",
+  description: `${lessons.length} production failures with their symptoms and fixes: deploys, systemd, Cloudflare, Postgres row-level security, auth, webhooks, CI and LLM features.`,
+  alternates: { canonical: "/lessons" },
+};
+
+export default function LessonsPage() {
+  return (
+    <div className="wrap">
+      <header className="page-head">
+        <h1>Lessons</h1>
+        <p>
+          {lessons.length} ways that software breaks after the tests pass, or while you are shipping it. You can use
+          them without installing anything.
+        </p>
+      </header>
+      <div className="with-thumbs section" style={{ marginTop: "2.5rem" }}>
+        <ThumbIndex />
+        <div>
+          <LessonSearch total={lessons.length} />
+          {vf.areas.map((area) => (
+            <section key={area.slug} id={area.slug} data-lesson-area className="section" style={{ marginTop: "3.5rem" }}>
+              <div className="area-head">
+                <h2>{area.name}</h2>
+                <p className="soft">{area.lessons.length} lessons</p>
+              </div>
+              <ul className="lesson-list">
+                {area.lessons.map((l) => (
+                  <li
+                    key={l.id}
+                    data-search={plain([l.id, area.name, l.title, l.symptom, l.trigger, l.fix].join(" ")).toLowerCase()}
+                    data-check={l.check ? "true" : undefined}
+                  >
+                    <LessonTab id={l.id} />
+                    <div>
+                      <h3><Link href={lessonPath(l.id)}>{inline(l.title)}</Link></h3>
+                      <p>{inline(sentence(l.symptom))}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

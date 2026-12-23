@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Commands } from "@/components/terminal";
+import { REPO_URL } from "@/data/site";
+import { lessons, vf } from "@/data/voidforge";
+
+export const metadata: Metadata = {
+  title: "Install",
+  description: "Install VoidForge in Claude Code, check that it works, add the checks to a deploy script, and remove it again.",
+  alternates: { canonical: "/install" },
+};
+
+const [addMarketplace, installPlugin, installCampaign] = vf.install;
+// README, "Wire the checks into each deploy script"
+const BEFORE = ['VF="$HOME/.voidforge/bin/vf-check"', 'if [ -x "$VF" ]; then "$VF" static . || exit 1; fi'];
+const AFTER = [`if [ -x "$VF" ]; then "$VF" spa-probe "$URL" /api/health '"ok":true' || exit 1; fi`];
+
+export default function InstallPage() {
+  return (
+    <div className="wrap">
+      <header className="page-head">
+        <h1>Install</h1>
+        <p>Two steps, and a third to check that it worked. Coming from version 23? <Link href="/upgrade">Remove the old hooks first</Link>.</p>
+      </header>
+
+      <section className="section stack" style={{ marginTop: "3rem" }} id="need">
+        <h2>What you need</h2>
+        <ul className="bullets">
+          <li><a href="https://code.claude.com/docs/en/overview">Claude Code</a>, on macOS or Linux.</li>
+          <li><code>jq</code>. The hooks do nothing without it. Install it with <code>brew install jq</code> or <code>apt install jq</code>.</li>
+        </ul>
+      </section>
+
+      <ol className="ranked section" style={{ marginTop: "3rem" }}>
+        <li><div className="stack">
+          <h2>Install the plugin</h2>
+          <p>In a terminal, outside Claude Code:</p>
+          <Commands lines={[addMarketplace, installPlugin]} label="the install commands" />
+          <p>
+            The first command copies the VoidForge repo from GitHub. If you have no SSH key there, you will see
+            &ldquo;SSH clone failed, retrying with HTTPS&rdquo;. That is fine.
+          </p>
+        </div></li>
+        <li><div className="stack">
+          <h2>Run setup once</h2>
+          <p>Start a new Claude Code session in any project, and type:</p>
+          <Commands lines={["/voidforge:setup"]} label="the setup command" />
+          <p>
+            This links the {lessons.length} lessons into <code>~/.claude/rules/</code> and puts <code>vf-check</code> in{" "}
+            <code>~/.voidforge/bin/</code>. It writes nothing into your projects.
+          </p>
+        </div></li>
+        <li id="verify"><div className="stack">
+          <h2>Check that it worked</h2>
+          <p>In a terminal, list the checks:</p>
+          <Commands lines={["~/.voidforge/bin/vf-check list"]} label="the command that lists the checks" />
+          <p>
+            You should see {vf.checks.length} lines, from <code>{vf.checks[0].name}</code> to{" "}
+            <code>{vf.checks[vf.checks.length - 1].name}</code>.
+          </p>
+          <p>
+            Then test the guard. Ask Claude to run <code>pkill -f no-such-process</code>. Claude Code should stop and
+            show a message that starts with &ldquo;VoidForge VF-22&rdquo;. Choose no. If it runs without asking, check
+            that <code>jq</code> is installed and start a new session.
+          </p>
+        </div></li>
+      </ol>
+
+      <section className="section stack" id="wire">
+        <h2>Add the checks to your deploy script</h2>
+        <p>
+          This is the step that pays off most, because it works with no model involved. Put this near the top of the
+          script, before anything is copied or restarted:
+        </p>
+        <Commands lines={BEFORE} label="the check to run before a deploy" />
+        <p>And this at the end, with your own address, health path and the text a healthy reply contains:</p>
+        <Commands lines={AFTER} label="the check to run after a deploy" />
+        <p>
+          On a machine without VoidForge the lines do nothing, so the script still works there. For CI, clone the
+          VoidForge repo at a fixed commit and call <code>plugins/voidforge/bin/vf-check</code> from it. Or run{" "}
+          <code>/voidforge:preflight</code> and let Claude propose the change for you.
+        </p>
+      </section>
+
+      <section className="section stack" id="campaign">
+        <h2>Optional: campaigns</h2>
+        <p>
+          For longer builds that must prove each step, there is a second plugin.{" "}
+          <Link href="/how-it-works#campaign">Read how campaigns work</Link> before you add it.
+        </p>
+        <Commands lines={[installCampaign]} label="the campaign install command" />
+      </section>
+
+      <section className="section stack" id="next">
+        <h2>What you can run</h2>
+        <ul className="bullets">
+          <li><code>/voidforge:preflight</code> before a deploy.</li>
+          <li><code>/voidforge:review</code> on a change to auth, payments, data or infrastructure.</li>
+          <li><code>/voidforge:ux</code> with a local address, to review pages from screenshots.</li>
+          <li><code>/voidforge:debrief</code> when something went wrong and you want it remembered.</li>
+        </ul>
+      </section>
+
+      <section className="section stack" id="remove">
+        <h2>Remove it</h2>
+        <p>First inside Claude Code, to take the links out:</p>
+        <Commands lines={["/voidforge:setup --uninstall"]} label="the setup uninstall command" />
+        <p>Then in a terminal:</p>
+        <Commands lines={["claude plugin uninstall voidforge@voidforge", "claude plugin marketplace remove voidforge"]} label="the uninstall commands" />
+        <p>Lessons you wrote yourself, and the log of what fired, stay on your machine until you delete them.</p>
+      </section>
+
+      <section className="section stack" id="tested">
+        <h2>What was tested</h2>
+        <p>
+          On 22 December 2026 the terminal commands on this page were run in an empty home folder, on macOS with Claude
+          Code 2.1.357, with and without a GitHub SSH key. Setup and its uninstall were run as the script behind{" "}
+          <code>/voidforge:setup</code>, and the guard was called directly, not from inside a live session. The
+          repo&rsquo;s own tests run on macOS and Ubuntu. If a step fails for you, please{" "}
+          <a href={`${REPO_URL}/issues`}>open an issue</a>.
+        </p>
+      </section>
+    </div>
+  );
+}
