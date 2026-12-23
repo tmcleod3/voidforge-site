@@ -24,6 +24,7 @@ A new site for VoidForge 24. The review of the old one is in `docs/v24-review.md
 ### Removed
 - The version 23 pages, character portraits and their generators, and the unit tests for them.
 - Tailwind, Framer Motion, MDX, Shiki, Fuse.js, Vitest and ts-prune.
+- The version 23 agents, commands, method docs, patterns and hook scripts this repo was built with. They are in `archive/v23` of the VoidForge repo.
 
 ---
 

@@ -34,8 +34,6 @@ Lessons, checks, guard answers, terminal output and release notes come from the 
 - `docs/PRD.md`, `docs/design-v24.md`: what the site is for, and how it should look
 - `scripts/og-image.html`: the source of the share image
 
-`CLAUDE.md`, `HOLOCRON.md`, `.claude/`, `docs/methods/` and `docs/patterns/` are left over from building this site with version 23. The site does not use them.
-
 ## Licence
 
 MIT. The fonts in `src/fonts/` have their own licence files.

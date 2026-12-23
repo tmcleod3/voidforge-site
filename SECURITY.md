@@ -80,10 +80,6 @@ All redirects use `permanent: true` (308). Verified via curl probe.
 
 The lesson search sends nothing anywhere, analytics included.
 
-### `.voidforge` marker file
-
-Prevents the upstream `npx voidforge-build update` `findProjectRoot()` walk-up bug ([tmcleod3/voidforge#331](https://github.com/tmcleod3/voidforge/issues/331)) from overwriting `~/CLAUDE.md` on developer machines during methodology sync.
-
 ## Accepted risks
 
 These are documented limitations, not bugs. Each has a reason and a re-evaluation trigger.
