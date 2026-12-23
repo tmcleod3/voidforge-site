@@ -1,11 +1,11 @@
 {
-  "version": "24.0.1",
-  "commit": "63bcc53f844475de862780baf351163ab55bbc70",
+  "version": "24.1.0",
+  "commit": "8db4683fe23e8e915f59c55e3e8f227cbab06cef",
   "areas": [
     {
       "slug": "deploy",
       "name": "Deploys",
-      "bytes": 8085,
+      "bytes": 11703,
       "paths": [
         "**/deploy*",
         "**/*deploy*.sh",
@@ -19,7 +19,10 @@
         "**/.env*",
         "**/*.env",
         ".github/workflows/*deploy*",
-        ".github/workflows/*release*"
+        ".github/workflows/*release*",
+        "**/next.config.*",
+        "**/vite.config.*",
+        "**/*prune*"
       ],
       "lessons": [
         {
@@ -139,13 +142,48 @@
           "symptom": "missing runtime deps, wrong env var names, missing directories, process manager not installed, sending domain not verified (the email API returns 403).",
           "fix": "after the first deploy, check the process manager status and the env vars the app actually loaded. Send one real email, and complete one real sign-in. Fire every external credential once against the provider's live API. Env-var-set is not done.",
           "source": "FR #147, #360."
+        },
+        {
+          "id": "VF-51",
+          "title": "`docker image prune -a` deletes your rollback images",
+          "trigger": "`docker image prune -a` or `docker system prune -a` in a cron job or deploy script on a host that keeps earlier images as rollback tags.",
+          "symptom": "image prune with `-a` removes every image no container (running or stopped) references, including tagged rollback images. System prune also removes stopped containers first, so even their images go. Rollback targets vanish silently after the filter age. In the other direction, rollback tags that are never trimmed fill the disk after a few deploys of a large image.",
+          "fix": "replace blanket prunes with a step that keeps the N newest rollback tags per repository and untags the rest, reporting (never forcing) any tag docker refuses to drop. Then prune only dangling layers and build cache. Run it at the end of every successful deploy, and print free space.",
+          "verify": "after the step runs, `docker images` still lists the N newest rollback tags.",
+          "source": "field report, December 2026."
+        },
+        {
+          "id": "VF-52",
+          "title": "Next.js serves `/_next/image` even when nothing uses it",
+          "trigger": "deploying, reviewing or inheriting a self-hosted Next.js site.",
+          "symptom": "the image optimizer is on by default, so a site that never uses `next/image` still exposes an image decoder to the internet. Two critical GitHub advisories (remote code execution) cover it, as of December 2026:",
+          "points": {
+            "symptom": [
+              "GHSA-2xp9-vwfh-vxw4 (AVIF, via libheif): next 10.0.0 to before 15.5.24, and 16.0.0 to before 16.3.3.",
+              "GHSA-2464-fhr4-w9xw (SVG, on glibc Linux): next 10.0.0 to 15.5.27, and 16.0.0 to 16.4.0. Its workaround is `sharp` 0.35.5 or later.",
+              "No 14.x release is patched for either."
+            ]
+          },
+          "fix": "upgrade to 15.5.28 or later on 15.x, or 16.4.1 or later on 16.x, which covers both. Where your version supports `images: { unoptimized: true }` and the app never uses `next/image`, turn the optimizer off, then check the deployed endpoint. Otherwise, or until the deploy, block the path at the proxy or CDN. Re-check the advisories for newer ranges.",
+          "verify": "request `https://<host>/_next/image` with no parameters, on the deployed site. A 400 usually means the optimizer is live and a 404 that it is off, but proxies and routing can produce either; a 200 may be a single-page app's catch-all. Treat the status as a hint and confirm with the running version and config.",
+          "notThis": "static exports, and platforms that run their own image service.",
+          "source": "field report, December 2026; GitHub advisories checked December 2026."
+        },
+        {
+          "id": "VF-53",
+          "title": "A frontend deploy breaks open tabs' lazy chunks",
+          "trigger": "a Vite-built SPA with hashed, lazily loaded route chunks.",
+          "symptom": "after each deploy, a tab opened before it navigates to a route it hasn't loaded yet and fails with `Failed to fetch dynamically imported module`. The old chunk names now return 404.",
+          "fix": "listen for Vite's `vite:preloadError` event and call `event.preventDefault()` when you handle it; have the error boundary also recognise the browsers' chunk-load messages. Reload the page, at most once per 30 seconds per tab (keep the time in sessionStorage), so a chunk that is truly broken can't cause a reload loop, and say the app was updated. Serve `index.html` and the SPA entry routes with `Cache-Control: no-cache`, and hashed assets as immutable. Other bundlers need their own chunk-error hook.",
+          "verify": "open a route, deploy a new build, then navigate to an unvisited route in the same tab. It reloads once and works.",
+          "source": "field report, December 2026."
         }
       ]
     },
     {
       "slug": "host",
       "name": "Hosts and proxies",
-      "bytes": 5672,
+      "bytes": 8380,
       "paths": [
         "**/*.service",
         "**/*.timer",
@@ -159,7 +197,13 @@
         "**/*cloudflare*",
         "**/wrangler.toml",
         "**/_headers",
-        "**/_redirects"
+        "**/_redirects",
+        "**/crontab*",
+        "**/cron.d/**",
+        "**/*.cron",
+        "**/*watchdog*",
+        "**/*sentinel*",
+        "**/*healthcheck*"
       ],
       "lessons": [
         {
@@ -233,11 +277,11 @@
         },
         {
           "id": "VF-22",
-          "title": "`pkill -f <pattern>` can kill its own shell",
-          "trigger": "`pkill -f` in a script or one-liner whose own command line contains the pattern.",
-          "symptom": "the script dies mid-operation (exit 144) halfway through a daemon flip.",
-          "fix": "use a pidfile (`pkill -F`) or the bracket trick `pkill -f '[s]tart-worker.mjs'`.",
-          "source": "FR #394."
+          "title": "`pkill` can kill its own shell, or apps whose command lines share an option",
+          "trigger": "`pkill` or `pgrep` in a script or one-liner, especially with `-f`.",
+          "symptom": "with `-f`, the pattern can match the script's own command line, and the script dies mid-operation (in one report, halfway through a daemon flip). Separately, on macOS (BSD `pkill`), option parsing stops at the first pattern and later words can become more patterns. With `-f` they match full command lines: `pkill -f '[n]ext-server' -n` killed unrelated apps whose command lines contained `-n`, including Docker Desktop. Option parsing differs between implementations; Linux procps accepts options after the pattern, where `-n` means \"newest\".",
+          "fix": "best, stop only the process you started, by PID: `cmd & P=$!; …; kill \"$P\"`, or a pidfile with `pkill -F`. If you must match by name, always put every option before the pattern, use the bracket trick (`pkill -f '[s]tart-worker.mjs'`) so the shell doesn't match itself, and list first with the same arguments (`pgrep -lf …`).",
+          "source": "FR #394; field report, December 2026."
         },
         {
           "id": "VF-23",
@@ -246,13 +290,29 @@
           "symptom": "a session cron looks created but does not survive the session. Cloud triggers have no local filesystem.",
           "fix": "use launchd (macOS) or systemd timers (Linux) that call the `claude` CLI or the script directly.",
           "source": "LESSONS \"CronCreate and RemoteTrigger limitations\"."
+        },
+        {
+          "id": "VF-54",
+          "title": "A cron line that logs to a folder its user can't write never runs the job",
+          "trigger": "a crontab line for a normal user that ends in `>> /var/log/<name>.log 2>&1`, or any redirect into a place that user can't write.",
+          "symptom": "the job (a nightly backup, for example) leaves no output, no log file and no error. The shell opens the redirect before it runs the command; when that fails, the command never starts, and the error goes only to cron's mail, which most servers don't deliver. The crontab looks right in every review.",
+          "fix": "log to a folder the cron user can write, created by the installer. After installing, run the command part of the line (without the five schedule fields), with its redirects, as the cron user, the way cron would: its shell (`/bin/sh` unless `SHELL` is set), its minimal environment, the user's home folder as working directory, and `%` turned into a newline unless escaped. Then confirm the log file was written and check for the finished artifact. Alert on the age of the last success, from outside the job.",
+          "source": "field report, December 2026."
+        },
+        {
+          "id": "VF-55",
+          "title": "`grep -q` at the end of a pipefail pipeline can fail at random",
+          "trigger": "a shell check under `set -o pipefail` that pipes output into `grep -q` (a log sentinel such as `tail -n 120 log | sed … | grep -qxF OK`).",
+          "symptom": "the check can fail intermittently, more often when the CPU is busy. `grep -q` exits at the first match; if the upstream command still writes after that, it dies on the closed pipe and pipefail reports the pipeline as failed. Alerts fire for a sentinel that is present.",
+          "fix": "let grep read to the end: `grep -xF -- \"$want\" >/dev/null` instead of `grep -q`. Before acting on a \"sentinel missing\" alert, read the log itself.",
+          "source": "field report, December 2026."
         }
       ]
     },
     {
       "slug": "data",
       "name": "Databases",
-      "bytes": 3632,
+      "bytes": 6326,
       "paths": [
         "**/migrations/**",
         "**/migrate*",
@@ -265,7 +325,10 @@
         "**/*rls*",
         "**/*tenant*",
         "**/conftest.py",
-        "**/db/**"
+        "**/db/**",
+        "**/*retry*",
+        "**/*idempot*",
+        "**/integrations/**"
       ],
       "lessons": [
         {
@@ -275,8 +338,9 @@
           "symptom": "isolation tests are green, and stay green when you delete the policy. The test connection's role bypasses RLS: Postgres superusers always do, and Docker images default to one.",
           "fix": "run the assertions as a non-owner app role (`SET LOCAL ROLE app_user` inside a SAVEPOINT, the `db_as_app` fixture pattern). The table owner also bypasses RLS unless `FORCE ROW LEVEL SECURITY` is set.",
           "verify": "drop or disable the policy. At least one test must go red.",
+          "also": "RLS covers SQL, not process caches. A cache of rows (options, schema, dedup results) filled by whichever tenant came first is served to the next without touching SQL. Key every such cache by the session's tenant. To test, seed a second tenant with a canary value in every table, use the app as that tenant first, then walk every endpoint as the first tenant and look for the canary.",
           "check": "`vf-check bypassrls [database-url]`",
-          "source": "pattern `rls-test-fixture.py`; multi-tenant field reports."
+          "source": "pattern `rls-test-fixture.py`; multi-tenant field reports; field report, December 2026."
         },
         {
           "id": "VF-25",
@@ -317,13 +381,30 @@
           "symptom": "a cron job, systemd unit, PM2 app or login shell that read the store breaks days later.",
           "fix": "before deletion, search crontab, systemd units, PM2 ecosystem files and shell profiles, not just the repo. Re-trigger each consumer after migrating.",
           "source": "FR #394; pattern `credential-store-migration.md`."
+        },
+        {
+          "id": "VF-56",
+          "title": "A queued DDL lock stalls every reader behind it",
+          "trigger": "`ALTER TABLE`, `CREATE INDEX` or other lock-taking DDL on a live Postgres database, including a \"harmless\" dry run inside `BEGIN … ROLLBACK`.",
+          "symptom": "the statement hangs or times out. Many `ALTER TABLE` forms need ACCESS EXCLUSIVE (some take weaker locks; check the manual for the form you use) and wait behind any open transaction on the table, such as a worker idle in transaction or holding a read lock through a slow model or network call. While an ACCESS EXCLUSIVE request waits, later queries on that table queue behind it.",
+          "fix": "keep transactional DDL short and use `SET LOCAL lock_timeout = '10s'` inside its transaction (plain `SET` outlives the transaction). Handle operations that can't run in a transaction, such as `CREATE INDEX CONCURRENTLY`, separately, with a session-level timeout you reset. Give app roles `idle_in_transaction_session_timeout` and `lock_timeout`, and turn on `log_lock_waits`. In code, commit or end the read transaction before any network or model call.",
+          "source": "field report, December 2026."
+        },
+        {
+          "id": "VF-57",
+          "title": "Retrying a create makes duplicates",
+          "trigger": "an API call that creates something (a page, record or message) wrapped in a generic retry on timeouts, transport errors and 5xx. Also a check-then-create that uses the provider's search to see whether the object exists.",
+          "symptom": "duplicate objects. The first create succeeded and only its response was lost, so the retry made a second one. Search indexes lag, so a second creator misses an object made seconds earlier.",
+          "fix": "send a stable idempotency key where the API supports one. Otherwise, after an ambiguous failure, settle the outcome through an authoritative lookup (by a key you chose or by exact properties) or a durable record of the operation, not the provider's search. An in-process memo of recent creates helps against search lag, but not across workers or restarts. If success is still uncertain, stop retrying automatically and report it.",
+          "verify": "a test makes the first create succeed but drop its response. Exactly one object exists afterwards.",
+          "source": "field report, December 2026."
         }
       ]
     },
     {
       "slug": "auth",
       "name": "Auth and payments",
-      "bytes": 4438,
+      "bytes": 6762,
       "paths": [
         "**/auth/**",
         "**/*auth*",
@@ -338,17 +419,24 @@
         "**/*rate*limit*",
         "**/*billing*",
         "**/*payment*",
-        "**/*checkout*"
+        "**/*checkout*",
+        "**/*signup*",
+        "**/*sign-up*",
+        "**/*registration*",
+        "**/*invite*",
+        "**/*ssrf*",
+        "**/*safe*fetch*",
+        "**/*url*guard*"
       ],
       "lessons": [
         {
           "id": "VF-30",
-          "title": "Never link accounts on an unverified email claim",
-          "trigger": "Sign in with Apple, Google or any OIDC provider that links to or merges an existing account by email.",
-          "symptom": "account takeover. One provider's exchange checked `email_verified`; the sibling provider's didn't. 429 green tests did not catch it.",
-          "fix": "link by email only when the IdP asserts the email is verified, for *every* provider path. Apple sends `email_verified` as a string or a boolean, and private-relay addresses complicate it. Otherwise create a new account or require a signed-in linking step.",
-          "verify": "a test signs in through each provider with `email_verified: false` and an existing user's email. It must not get that user's session.",
-          "source": "FR #388."
+          "title": "Never attach an account or a password to an email its owner hasn't confirmed",
+          "trigger": "Sign in with Apple, Google or any OIDC provider that links to or merges an existing account by email. Also email-and-password sign-up or invitations in an app that already has accounts, invites or bookings tied to an email address.",
+          "symptom": "account takeover. One provider's exchange checked `email_verified`; the sibling provider's didn't. 429 green tests did not catch it. In sign-up, a password typed at registration and stored until the confirmation link is clicked lets a stranger pre-register someone else's address: when the owner confirms, the stranger's password is on the owner's account.",
+          "fix": "link by email only when the IdP asserts the email is verified, for *every* provider path. Apple sends `email_verified` as a string or a boolean, and private-relay addresses complicate it. Otherwise create a new account or require a signed-in linking step. For sign-up, take only a name and an email, and ask for the password on the page the confirmation link opens. Answer a known and an unknown address the same way in public (same screen, similar timing); by email, send an existing address a sign-in link instead. Give account emails their own rate limit so they can't exhaust the sign-in link limit.",
+          "verify": "a test signs in through each provider with `email_verified: false` and an existing user's email; it must not get that user's session. A second test registers a victim's address as a stranger, the victim completes the confirmation link, and the stranger's password does not sign in.",
+          "source": "FR #388; field report, December 2026."
         },
         {
           "id": "VF-31",
@@ -405,6 +493,15 @@
           "symptom": "the DB copy is encrypted, but pub/sub messages, SSE or WebSocket broadcasts, logs and API responses still carry plaintext.",
           "fix": "grep the variable through every consumer in the same change.",
           "source": "Kenobi \"Encryption Egress Audit\"."
+        },
+        {
+          "id": "VF-58",
+          "title": "An SSRF guard that checks only the name, or swallows its own refusal",
+          "trigger": "code that fetches a URL a user or a document supplied, behind a guard against internal addresses.",
+          "symptom": "internal addresses get through. In one guard the refusal was a subclass of `ValueError`, raised inside `try: ipaddress.ip_address(host) except ValueError`, so the guard's own `except` caught it and an IP-literal URL passed. Checks on the hostname alone are bypassed by DNS and by redirects, and a check followed by a separate lookup in the HTTP client can get a different answer the second time (DNS rebinding).",
+          "fix": "work out the condition inside the `try`, and raise the refusal after it. Resolve the hostname, check every resolved address, and connect only to an address you validated, keeping the original hostname for the Host header and TLS verification. Follow redirects yourself and repeat the validation and pinning on every hop.",
+          "verify": "in tests, make the resolver fail the test if it is called, and prove refused inputs (IP literals, internal names) never reach DNS. Add a test where an allowed host redirects to an internal address, and one where successive DNS answers differ (public, then internal).",
+          "source": "field report, December 2026."
         }
       ]
     },
@@ -503,7 +600,7 @@
     {
       "slug": "ai",
       "name": "LLM features",
-      "bytes": 2135,
+      "bytes": 3886,
       "paths": [
         "**/*prompt*",
         "**/prompts/**",
@@ -551,6 +648,23 @@
           "symptom": "green tests and wrong math. The control was the worst variant, the CDF was used as confidence, and a timeout was shorter than the job.",
           "fix": "test against known-good values computed independently (a textbook example, scipy), not against the function's own output.",
           "source": "LEARNINGS \"Statistical code passes tests\"."
+        },
+        {
+          "id": "VF-59",
+          "title": "A cut-off model reply must not read as \"nothing to do\"",
+          "trigger": "a batch or background LLM job that parses a structured reply and treats a missing or empty result as no work.",
+          "symptom": "a truncated reply, parsed leniently, becomes a confident empty answer (\"no suggestions\") sent on to people. With models whose thinking counts against the output limit (for example Anthropic adaptive thinking and `max_tokens`), a limit sized for the output alone cuts the reply off.",
+          "fix": "size the output limit for thinking plus output. After the call, fail the run unless the provider reports its normal completion reason (`end_turn` for Anthropic), and fail it if the reply doesn't match the expected schema. Never map a cut-off, a refusal or a parse failure to an empty result. Let the job fail visibly so alerting fires; retry cut-offs, but don't retry refusals blindly.",
+          "verify": "a test feeds a cut-off reply, a refusal and invalid JSON. Each fails the run and sends nothing.",
+          "source": "field report, December 2026."
+        },
+        {
+          "id": "VF-60",
+          "title": "SDK timeouts multiply with your own retries",
+          "trigger": "an LLM SDK client built with default settings at several call sites, inside a wrapper that also retries.",
+          "symptom": "one stalled request holds a job for many minutes. SDK defaults can be a long per-request timeout plus their own retries, multiplied by the wrapper's retries, so health checks read it as a hang and a watchdog restarts the service.",
+          "fix": "build every client in one factory with explicit connect and read timeouts, and turn SDK retries off when your wrapper retries. Use it at every construction site (chat, embeddings, vision), and grep for direct constructors in review.",
+          "source": "field report, December 2026."
         }
       ]
     }
@@ -797,6 +911,16 @@
       "reason": "VoidForge VF-22: pkill -f can match this shell's own command line and kill it mid-run. Use a pidfile (pkill -F) or the bracket trick: pkill -f '[s]erver.js'. (Approve only if this is intended.)"
     },
     {
+      "command": "pkill -f '[n]ext-server' -n",
+      "decision": "ask",
+      "reason": "VoidForge VF-22: On macOS, pkill can read words after the pattern as more patterns; with -f a trailing option such as -n matches unrelated command lines. Put every option before the pattern, or better, kill the PID you started (cmd & P=$!; kill $P). (Approve only if this is intended.)"
+    },
+    {
+      "command": "docker image prune -a",
+      "decision": "ask",
+      "reason": "VoidForge VF-51: prune -a removes every image no container uses, including tagged rollback images. Keep the N newest rollback tags explicitly and prune only dangling layers and build cache. (Approve only if this is intended.)"
+    },
+    {
       "command": "rsync -az --delete --exclude uploads --exclude .env ./dist/ prod:/srv/app/",
       "decision": null,
       "reason": null
@@ -816,6 +940,12 @@
     "claude plugin install voidforge-campaign@voidforge"
   ],
   "releases": [
+    {
+      "version": "24.1.0",
+      "date": "2026-12-23",
+      "title": "Twelve field lessons and a pkill fix",
+      "body": "- **Fixed**: VF-22 and its guard. On macOS, BSD `pkill` stops reading options at the pattern and can take later words as more patterns, so with `-f`, `pkill -f '[n]ext-server' -n` killed unrelated apps whose command lines contained `-n`. The bracket trick switched the guard off for that line, and `pkill node -f` passed too. The guard now judges each pkill on its own words and asks when an option follows the pattern (quoted, `--` or full-path forms included), or when `-f` is used without the bracket trick; the plain bracket trick stays allowed. Known limits are listed beside the rule. The lesson now says: options first, and better, kill the PID you started.\n- **Added**: the guard asks before `docker image prune -a` and `docker system prune -a` (docker global options such as `--context` included), which delete rollback images (VF-51). The pkill and prune rules judge each command on its own words; the rsync rule now runs only when the text contains `rsync`.\n- **Added**: ten lessons, VF-51 to VF-60.\n  - deploy: VF-51 (image prune deletes rollback tags), VF-52 (Next.js `/_next/image` is live even when unused; affected versions checked against GitHub advisories), VF-53 (a deploy breaks open tabs' lazy chunks).\n  - host: VF-54 (a cron log folder its user can't write means the job never starts), VF-55 (`grep -q` at the end of a pipefail pipeline).\n  - data: VF-56 (DDL queues behind idle transactions), VF-57 (retrying a create makes duplicates).\n  - auth: VF-58 (SSRF guards that check only the name or swallow their own refusal).\n  - ai: VF-59 (a cut-off reply read as \"nothing to do\"), VF-60 (SDK timeouts multiply with your own retries).\n- **Changed**: two lessons merged into existing ones. VF-24 now covers process caches that RLS doesn't reach; VF-30 now covers passwords stored at sign-up (account pre-hijacking). The corpus is at its cap of 60.\n- **Changed**: new path triggers so these load only for matching files (for example `next.config.*`, `vite.config.*`, crontabs, watchdog and sentinel scripts, sign-up, invite and SSRF-guard files, retry and integration code).\n- **Tests**: guard rows for each change, both asking and allowed; seen failing against the 24.0.1 guard."
+    },
     {
       "version": "24.0.1",
       "date": "2026-12-23",

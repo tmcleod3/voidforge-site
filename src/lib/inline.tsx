@@ -18,5 +18,16 @@ export function inline(text: string): ReactNode {
 /** Lesson fields start in lower case because they follow a label in the source. Identifiers keep their case. */
 export const sentence = (text: string) => text.replace(/^[a-z][a-z'’,-]*(?=\s)/, (w) => w[0].toUpperCase() + w.slice(1));
 
+/** The first whole sentences of a text, up to about 240 characters, for lists. */
+export function opening(text: string): string {
+  const [first, ...rest] = text.split(/(?<=[.!?])\s+(?=[A-Z`])/);
+  let out = first;
+  for (const next of rest) {
+    if (out.length + next.length > 240) break;
+    out += ` ${next}`;
+  }
+  return out;
+}
+
 /** The same text with its markdown marks removed, for titles, metadata and search. */
 export const plain = (text: string) => text.replace(/`([^`]+)`/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*\s][^*]*)\*/g, "$1");

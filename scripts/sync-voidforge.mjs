@@ -41,7 +41,7 @@ const AREAS = [
   ["tests-ci", "Tests and CI"],
   ["ai", "LLM features"],
 ];
-const FIELDS = { Trigger: "trigger", Symptom: "symptom", Fix: "fix", Verify: "verify", "Not this": "notThis", Check: "check", Source: "source" };
+const FIELDS = { Trigger: "trigger", Symptom: "symptom", Fix: "fix", Verify: "verify", "Not this": "notThis", Also: "also", Check: "check", Source: "source" };
 
 function parseArea([slug, name]) {
   const text = read(`plugins/voidforge/rules/${slug}.md`);
@@ -50,9 +50,13 @@ function parseArea([slug, name]) {
     const [head, ...lines] = block.trim().split("\n");
     const [id, title] = head.split(" · ");
     const lesson = { id, title };
-    for (const line of lines) {
+    let field;
+    for (const line of lines.filter((l) => l.trim())) {
       const m = line.match(/^- \*\*([^:]+):\*\* (.+)$/);
-      if (m) lesson[must(FIELDS[m[1]], `field "${m[1]}" in ${id}`)] = m[2];
+      if (m) lesson[(field = must(FIELDS[m[1]], `field "${m[1]}" in ${id}`))] = m[2];
+      // A list under a field becomes that field's points.
+      else if (field && line.startsWith("  - ")) ((lesson.points ??= {})[field] ??= []).push(line.slice(4));
+      else throw new Error(`sync: line not understood in ${id}: ${line}`);
     }
     for (const f of ["title", "trigger", "symptom", "fix", "source"]) must(lesson[f], `${f} of ${id}`);
     return lesson;
@@ -103,6 +107,8 @@ const guard = [
   "git push --force origin main",
   "kill $(lsof -ti :3000)",
   "pkill -f server.js",
+  "pkill -f '[n]ext-server' -n",
+  "docker image prune -a",
   "rsync -az --delete --exclude uploads --exclude .env ./dist/ prod:/srv/app/",
 ].map((command) => {
   const { out } = run("bash", [path.join(plugin, "hooks/guard.sh")], tmp, JSON.stringify({ tool_input: { command } }));

@@ -2,6 +2,7 @@ import raw from "./voidforge.json";
 
 // voidforge.json is written by `npm run sync` from the VoidForge repo. Don't edit it by hand.
 
+export type LessonField = "trigger" | "symptom" | "fix" | "verify" | "notThis" | "also" | "check" | "source";
 export interface Lesson {
   id: string;
   title: string;
@@ -11,7 +12,10 @@ export interface Lesson {
   source: string;
   verify?: string;
   notThis?: string;
+  also?: string;
   check?: string;
+  /** Lists that stand under a field in the source, by field. */
+  points?: { [field in LessonField]?: string[] };
 }
 export interface Area {
   slug: string;

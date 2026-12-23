@@ -24,7 +24,7 @@ Everything on the site either shows that happening, helps someone install it, or
 |---|---|
 | `/` | Say what it is after one screen, see the guard answer a real command, decide whether their stack fits, reach the install page. |
 | `/lessons` | Find a lesson by symptom, area, or "has a check", with or without JavaScript. |
-| `/lessons/vf-01` to `vf-50` | Fix the problem they searched for, without installing anything. Then see that VoidForge would have caught it. |
+| `/lessons/vf-01` to `vf-60` | Fix the problem they searched for, without installing anything. Then see that VoidForge would have caught it. |
 | `/how-it-works` | Explain which parts are deterministic and which depend on the model, and what the known limits are. |
 | `/install` | Finish an install, prove that it worked, wire the checks into a deploy script, and know how to remove it. |
 | `/upgrade` | Remove v23 safely, and find what replaced the command or tool they used. |

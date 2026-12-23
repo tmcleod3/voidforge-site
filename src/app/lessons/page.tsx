@@ -5,7 +5,7 @@ import { LessonSearch } from "@/components/lesson-search";
 import { LessonTab, SeriesIndex } from "@/components/tabs";
 import { portrait } from "@/data/crew";
 import { lessonPath, lessons, vf } from "@/data/voidforge";
-import { inline, plain, sentence } from "@/lib/inline";
+import { inline, opening, plain, sentence } from "@/lib/inline";
 
 export const metadata: Metadata = {
   title: "Production lessons, by symptom",
@@ -38,13 +38,13 @@ export default function LessonsPage() {
               {area.lessons.map((l) => (
                 <li
                   key={l.id}
-                  data-search={plain([l.id, area.name, l.title, l.symptom, l.trigger, l.fix].join(" ")).toLowerCase()}
+                  data-search={plain([l.id, area.name, l.title, l.symptom, l.trigger, l.fix, l.also ?? "", ...Object.values(l.points ?? {}).flat()].join(" ")).toLowerCase()}
                   data-check={l.check ? "true" : undefined}
                 >
                   <LessonTab id={l.id} />
                   <div>
                     <h3><Link href={lessonPath(l.id)}>{inline(l.title)}</Link></h3>
-                    <p>{inline(sentence(l.symptom))}</p>
+                    <p>{inline(sentence(opening(l.symptom)))}</p>
                   </div>
                 </li>
               ))}
