@@ -19,8 +19,11 @@
 .cv-install { position: relative; background: var(--white); margin: 0.75rem; }
 .cv-install p { line-height: 1.45; font-size: 1rem; }
 .cv-install .cmds { margin-block: 0.6rem; }
-.cv-burst { position: absolute; right: -0.4rem; top: -5rem; width: 7rem; }
+.cv-burst { position: absolute; right: -0.4rem; top: -5.4rem; width: 7rem; }
 .cv-burst > span { font-size: 1.35rem; }
+/* The burst hangs over the end of the links above it, so they keep clear of that corner. */
+@media (max-width: 63.99rem) { .cv-lead .actions { padding-right: 6rem; } }
+@media (max-width: 23rem) { .cv-burst { width: 5rem; top: -4rem; } .cv-burst > span { font-size: 1rem; } .cv-lead .actions { padding-right: 0; } }
 @media (min-width: 48rem) {
   .cv-nose { clip-path: polygon(51.73% 12.9%, 51% 17.1%, 50.2% 22.5%, 49.8% 28.3%, 49.6% 42%, 54% 42%, 53.7% 28.3%, 53.2% 22.5%, 52.5% 17.1%); }
   .comic .cv-mast { width: 60%; margin-top: 0.6rem; }
