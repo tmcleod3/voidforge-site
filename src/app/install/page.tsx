@@ -139,7 +139,7 @@ export default function InstallPage() {
       <section className="stack" id="tested">
         <h2>What was tested</h2>
         <p>
-          On 23 December 2026 the install and uninstall commands on this page were run with VoidForge 24.1.0 in an empty
+          On 23 December 2026 the install and uninstall commands on this page were run with VoidForge 24.1.1 in an empty
           home folder, on macOS with Claude Code 2.1.357, with and without a GitHub SSH key. Setup and its uninstall were run as the script behind{" "}
           <code>/voidforge:setup</code>, and the guard was called directly, not from inside a live session. The
           repo&rsquo;s own tests run on macOS and Ubuntu. If a step fails for you, please{" "}

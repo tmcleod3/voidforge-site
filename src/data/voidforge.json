@@ -1,6 +1,6 @@
 {
-  "version": "24.1.0",
-  "commit": "8db4683fe23e8e915f59c55e3e8f227cbab06cef",
+  "version": "24.1.1",
+  "commit": "18e66bd8494ea0a316e87851a70d0eb711f879c8",
   "areas": [
     {
       "slug": "deploy",
@@ -183,7 +183,7 @@
     {
       "slug": "host",
       "name": "Hosts and proxies",
-      "bytes": 8380,
+      "bytes": 8401,
       "paths": [
         "**/*.service",
         "**/*.timer",
@@ -279,7 +279,7 @@
           "id": "VF-22",
           "title": "`pkill` can kill its own shell, or apps whose command lines share an option",
           "trigger": "`pkill` or `pgrep` in a script or one-liner, especially with `-f`.",
-          "symptom": "with `-f`, the pattern can match the script's own command line, and the script dies mid-operation (in one report, halfway through a daemon flip). Separately, on macOS (BSD `pkill`), option parsing stops at the first pattern and later words can become more patterns. With `-f` they match full command lines: `pkill -f '[n]ext-server' -n` killed unrelated apps whose command lines contained `-n`, including Docker Desktop. Option parsing differs between implementations; Linux procps accepts options after the pattern, where `-n` means \"newest\".",
+          "symptom": "with `-f`, the pattern can match the script's own command line, and the script dies mid-operation (in one report, halfway through a daemon flip). Separately, on macOS (BSD `pkill`), option parsing stops at the first pattern and every later word, option or not, becomes one more pattern. With `-f` they match full command lines: `pkill -f '[n]ext-server' -n` killed unrelated apps whose command lines contained `-n`, including Docker Desktop. Option parsing differs between implementations; Linux procps accepts options after the pattern, where `-n` means \"newest\".",
           "fix": "best, stop only the process you started, by PID: `cmd & P=$!; …; kill \"$P\"`, or a pidfile with `pkill -F`. If you must match by name, always put every option before the pattern, use the bracket trick (`pkill -f '[s]tart-worker.mjs'`) so the shell doesn't match itself, and list first with the same arguments (`pgrep -lf …`).",
           "source": "FR #394; field report, December 2026."
         },
@@ -913,7 +913,7 @@
     {
       "command": "pkill -f '[n]ext-server' -n",
       "decision": "ask",
-      "reason": "VoidForge VF-22: On macOS, pkill can read words after the pattern as more patterns; with -f a trailing option such as -n matches unrelated command lines. Put every option before the pattern, or better, kill the PID you started (cmd & P=$!; kill $P). (Approve only if this is intended.)"
+      "reason": "VoidForge VF-22: On macOS, pkill reads every word after the pattern as one more pattern, so a trailing option (-n) or a second word matches unrelated processes. Put every option before the pattern, or better, kill the PID you started (cmd & P=$!; kill $P). (Approve only if this is intended.)"
     },
     {
       "command": "docker image prune -a",
@@ -940,6 +940,12 @@
     "claude plugin install voidforge-campaign@voidforge"
   ],
   "releases": [
+    {
+      "version": "24.1.1",
+      "date": "2026-12-23",
+      "title": "Guard fixes from an outside review",
+      "body": "- **Fixed**: five guard mistakes, each confirmed by feeding the command to the guard as text.\n  - `pkill -f \"[n]ext-server\" Docker` passed. On macOS every word after the pattern is one more pattern, not only words starting with `-`; the guard now asks on any word there (redirections such as `>/dev/null 2>&1` excepted). Long options that take the next word as their value (`--signal TERM`, `--euid`, `--uid`, `--group`, `--session`, `--terminal` and the like) are read as options, not as a pattern.\n  - `(pkill -f \"next-server\" -n)` passed: commands inside `( )`, `$( )` and backticks are now judged like any other.\n  - `fuser -n tcp 3000 -k` passed: `-k` now counts anywhere in the fuser command (VF-05).\n  - `rm -f -r /etc/nginx` passed: the recursive flag now counts anywhere in the rm command (VF-14).\n  - `rm -rf /tmp/build && ls /etc/hosts` asked: the path check now reads only the rm's own command, not the next one.\n- **Changed**: rm and fuser ask if either the 24.1.0 test matches (rm directly followed by its recursive flag, fuser directly followed by `-k`) or the new per-command test does (`rm -f -r`, `/bin/rm`, `( )`, backticks, `fuser -n tcp 3000 -k`). The 24.1.0 rm test now reads one command at a time, except on lines with ssh, docker, kubectl, `sh`/`bash`/`su`, `$(` or a backtick, which are still read whole; so `docker exec`, `ssh \"…\"`, `bash -c`, `timeout` and similar still ask.\n- **Fixed**: `env`, `command` (not `command -v`), `nohup`, `exec`, `time`, `xargs`, `VAR=value` and the shell words `{ ! do then else elif if while until` in front of pkill, rm, fuser or docker no longer hide it; an unquoted `$( )` inside an argument stays with its command. `ssh \"…\"` and `env -S` remain known limits.\n- **Tests**: one row per mistake plus near-miss rows that must still pass; the new ask rows and the `rm … && ls` row fail against the 24.1.0 guard."
+    },
     {
       "version": "24.1.0",
       "date": "2026-12-23",
