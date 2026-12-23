@@ -3,38 +3,183 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-XSS-Protection", "value": "0" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "0"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()"
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' https://api.github.com https://plausible.io; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://plausible.io; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         }
       ]
     }
   ],
   "redirects": [
+    { "source": "/images/og-image.png", "destination": "/images/og-image.jpg", "permanent": true },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "labs.voidforge.build"
+        }
+      ],
+      "destination": "https://voidforge.build/upgrade#removed",
+      "permanent": true
+    },
     {
       "source": "/github",
       "destination": "https://github.com/tmcleod3/voidforge",
       "permanent": true
     },
     {
-      "source": "/",
-      "has": [{ "type": "host", "value": "labs.voidforge.build" }],
-      "destination": "https://voidforge.build/forge-labs",
+      "source": "/tutorial",
+      "destination": "/install",
       "permanent": true
     },
     {
-      "source": "/:path((?!forge-labs).*)",
-      "has": [{ "type": "host", "value": "labs.voidforge.build" }],
-      "destination": "https://voidforge.build/forge-labs",
+      "source": "/tutorial/migrate",
+      "destination": "/upgrade",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/learnings",
+      "destination": "/lessons",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/campaign",
+      "destination": "/how-it-works#campaign",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/prd",
+      "destination": "/how-it-works#campaign",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/blueprint",
+      "destination": "/how-it-works#campaign",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/gauntlet",
+      "destination": "/how-it-works#review",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/deploy",
+      "destination": "/install#wire",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/verify",
+      "destination": "/install#verify",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/wizard",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/cultivation",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/dangerroom",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/google-ads",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/google-ads-kongo",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/grow",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/imagine",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/treasury",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/tutorial/:slug",
+      "destination": "/install",
+      "permanent": true
+    },
+    {
+      "source": "/forge-labs",
+      "destination": "/upgrade#removed",
+      "permanent": true
+    },
+    {
+      "source": "/commands",
+      "destination": "/upgrade#commands",
+      "permanent": true
+    },
+    {
+      "source": "/commands/:slug",
+      "destination": "/upgrade#cmd-:slug",
+      "permanent": true
+    },
+    {
+      "source": "/agents/:slug*",
+      "destination": "/how-it-works#cast",
+      "permanent": true
+    },
+    {
+      "source": "/patterns/:slug*",
+      "destination": "/upgrade#patterns",
+      "permanent": true
+    },
+    {
+      "source": "/protocol/:slug*",
+      "destination": "/how-it-works",
+      "permanent": true
+    },
+    {
+      "source": "/prophecy",
+      "destination": "/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/#author",
       "permanent": true
     }
   ]

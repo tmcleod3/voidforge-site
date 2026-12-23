@@ -1,6 +1,6 @@
 # Security — voidforge-marketing-site
 
-Last audit: 2026-05-10 (Site v2.14.3). 12-agent `/sentinel` pass against the live deployment at https://voidforge.build.
+Last full audit: 2026-05-10 (Site v2.14.3), of the version 23 site. The notes below were updated for Site v3.0.0, which has not had an audit of its own.
 
 ## Reporting a vulnerability
 
@@ -24,7 +24,7 @@ This is a **static-export Next.js site** (`output: "export"`) deployed to **Verc
 - No backend, no database, no user auth, no session state
 - No API routes, no server actions, no SSR at request time
 - No payment processing, no PII collection
-- One client-side dynamic feature: search via `fuse.js` against a baked-in index
+- One client-side dynamic feature: the lesson search, which shows and hides rows already on the page
 
 The realistic attack surface is therefore narrow: methodology-path leakage, XSS via `dangerouslySetInnerHTML` callsites, supply-chain compromise of the build pipeline, and infrastructure misconfiguration.
 
@@ -76,17 +76,13 @@ All redirects use `permanent: true` (308). Verified via curl probe.
 
 `src/components/analytics.tsx` validates `NEXT_PUBLIC_PLAUSIBLE_HOST` against a hardcoded allowlist (`https://plausible.io`) at module load. If the env var is set to anything else, it falls back to the canonical default — fail closed. A compromised CI environment cannot redirect the analytics loader to an attacker-controlled domain via this var alone.
 
-### Search query debounce
+### Search stays in the browser
 
-Search analytics events fire after a 600 ms debounce on the final query, not per keystroke. Prior implementation transmitted partial queries to Plausible character by character — a passive privacy leak in the search box.
+The lesson search sends nothing anywhere, analytics included.
 
 ### `.voidforge` marker file
 
 Prevents the upstream `npx voidforge-build update` `findProjectRoot()` walk-up bug ([tmcleod3/voidforge#331](https://github.com/tmcleod3/voidforge/issues/331)) from overwriting `~/CLAUDE.md` on developer machines during methodology sync.
-
-### CI dead-export scan
-
-`.github/workflows/ci.yml` runs `npx ts-prune` with filter on every PR/push. A scanner crash now fails the step explicitly (the previous `|| true` masked failures — fixed in v2.14.2).
 
 ## Accepted risks
 
@@ -124,20 +120,12 @@ These are documented limitations, not bugs. Each has a reason and a re-evaluatio
 
 **Re-evaluation trigger:** Before changing the destination to any URL that accepts redirect parameters (OAuth providers, SSO endpoints, partner platforms with `return_url=` semantics).
 
-### Open `<img>` allowlist for `avatars.githubusercontent.com`
-
-**Why:** The site renders GitHub user avatars in the README/contributor section, sourced from a static contributor list.
-
-**Mitigation:** Avatar URLs are constructed from a hardcoded list of user IDs in `src/data/`, not user-provided values. UI redressing via attacker-controlled GitHub avatar would require an attacker to be in our committed contributor list.
-
-**Re-evaluation trigger:** If the site ever fetches contributor lists dynamically from the GitHub API, restrict `img-src` to specific user IDs or proxy avatars through our own CDN.
-
 ### npm advisory: postcss XSS via unescaped `</style>` + Next.js DoS via Server Components
 
-**Why:** Both are direct dependencies of `next@^15.5.18`. The Next.js team pins `postcss@8.4.31` in the dependency tree; neither the backport line nor v16 ship with a patched postcss. Forcing an `overrides` to `postcss@8.5.10` would bypass Next.js's tested dep matrix.
+**Why:** `npm audit` still reports `postcss`, which Next.js 15 pins. The fix it offers is a major upgrade to Next.js 16.
 
 **Mitigation, both:** The exploit conditions don't apply to our deployment model.
-- The postcss XSS requires processing **untrusted CSS** that contains `</style>`. The site processes only its own committed CSS via Tailwind/PostCSS at build time. There is no user-uploaded or third-party CSS in the pipeline.
+- The postcss XSS requires processing **untrusted CSS** that contains `</style>`. The site processes only its own committed CSS at build time. There is no user-uploaded or third-party CSS in the pipeline.
 - The Next.js DoS requires **runtime Server Components**. Static export (`output: "export"`) has no runtime SSR — pages are pre-rendered to HTML at build time, then served as static files.
 
 **Re-evaluation trigger:** Any move to SSR or runtime page rendering, or any feature that processes external CSS.

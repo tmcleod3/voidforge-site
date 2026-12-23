@@ -40,15 +40,3 @@ export function Analytics() {
   );
 }
 
-// Custom event tracking helper
-export function trackEvent(
-  eventName: string,
-  props?: Record<string, string | number>
-) {
-  if (typeof window !== "undefined" && "plausible" in window) {
-    (window as Window & { plausible: (name: string, options?: { props: Record<string, string | number> }) => void }).plausible(
-      eventName,
-      props ? { props } : undefined
-    );
-  }
-}

@@ -37,3 +37,6 @@ logs/
 .next/cache/
 test-results/
 playwright-report/
+
+# Local-only originals of the v23 character art (gitignored, no other copy). Never upload.
+public/images/agents/

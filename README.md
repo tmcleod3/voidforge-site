@@ -1,59 +1,42 @@
-# VoidForge.build
+# voidforge.build
 
-The marketing site for [VoidForge](https://github.com/tmcleod3/voidforge) — an open-source methodology framework that turns a PRD into a deployed production app using 260+ AI agents across 9 fictional universes.
+The website for [VoidForge](https://github.com/tmcleod3/voidforge), a Claude Code plugin that warns your agent before it repeats a known production failure.
 
-**Live at [voidforge.build](https://voidforge.build)**
+It is a static Next.js site with plain CSS and no other runtime dependencies. Vercel hosts it.
 
-Built by VoidForge itself. Forged by Galadriel (frontend), Bilbo (copy), Stark (data), Batman (testing), Kenobi (security), Picard (architecture), Kusanagi (deploy), Coulson (releases), and Bombadil (sync).
-
-## Stack
-
-- **Framework:** Next.js 15 (App Router, static export)
-- **Styling:** Tailwind CSS 4 + custom comic/pulp-sci-fi CSS
-- **Animation:** Framer Motion
-- **Syntax:** Shiki (build-time highlighting)
-- **Search:** Fuse.js (client-side)
-- **Hosting:** Vercel (static, edge-cached)
-- **DNS:** Cloudflare
-
-## Development
+## Work on it
 
 ```bash
-git clone https://github.com/tmcleod3/voidforge-site.git
-cd voidforge-site
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-## Scripts
-
 | Command | What it does |
-|---------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run build` | Production build (static export) |
-| `npm run typecheck` | TypeScript type check |
-| `npm run lint` | ESLint |
-| `npm test` | Run tests (Vitest) |
+|---|---|
+| `npm run sync` | Regenerates `src/data/voidforge.json` from the VoidForge repo |
+| `npm test` | Builds the site, then checks every link, anchor, old URL, install command and lesson page |
+| `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
 
-## Structure
+## Update it for a new VoidForge release
 
-```
-src/
-  app/           Routes (Next.js App Router)
-  components/    React components
-  data/          TypeScript data files (agents, commands, patterns, releases)
-  lib/           Utilities
-  test/          Vitest tests
-public/
-  images/        Agent avatars, tutorial images, panels
-docs/
-  PRD.md         Product requirements
-  patterns/      Code pattern reference implementations
-  methods/       VoidForge methodology docs
-```
+Lessons, checks, guard answers, terminal output and release notes come from the VoidForge repo. Don't edit them here.
 
-## License
+1. Run `npm run sync -- /path/to/voidforge`. It runs the real checks and hooks and records what they print. Without a path it clones the repo.
+2. Read the diff of `src/data/voidforge.json`.
+3. Read the pages in `src/app/` against the new release. The sentences are written by hand.
+4. Run `npm test`.
 
-MIT
+## Where things are
+
+- `src/app/`: the pages
+- `src/data/upgrade.ts`: what replaced each version 23 command
+- `scripts/old-urls.json`: every URL of the old site. Each must redirect to something that exists (`vercel.json`).
+- `docs/PRD.md`, `docs/design-v24.md`: what the site is for, and how it should look
+- `scripts/make-art.mjs`, `scripts/make-lettering.py`: cut the pictures and draw the page titles. Run by hand
+- `scripts/og-image.html`: the source of the share image
+
+`CLAUDE.md`, `HOLOCRON.md`, `.claude/`, `docs/methods/` and `docs/patterns/` are left over from building this site with version 23. The site does not use them.
+
+## Licence
+
+MIT. The fonts in `src/fonts/` have their own licence files.

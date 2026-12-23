@@ -1,55 +1,34 @@
 {
   "name": "voidforge-site",
-  "version": "2.15.1",
-  "description": "Marketing site for VoidForge — the AI agent methodology framework",
+  "version": "3.0.0",
+  "description": "voidforge.build: the site for VoidForge, the field manual for shipping agent-built software",
   "private": true,
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=20.11"
   },
   "scripts": {
     "dev": "next dev",
     "prebuild": "rm -rf .next",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "dead-exports": "ts-prune | grep -vE '\\(used in module\\)$|^\\.next/|^next\\.config\\.ts:.*default$|^vitest\\.config\\.ts:.*default$|^mdx-components\\.tsx:.*useMDXComponents$|^src/app/.*page\\.tsx?:.*(default|metadata|generateStaticParams)$|^src/app/.*layout\\.tsx?:.*(default|metadata)$|^src/app/error\\.tsx:.*default$|^src/app/sitemap\\.ts:.*(default|dynamic)$' || true"
+    "sync": "node scripts/sync-voidforge.mjs",
+    "check": "node scripts/check-site.mjs",
+    "test": "npm run build && npm run check"
   },
   "dependencies": {
-    "@mdx-js/react": "^3.0.0",
-    "@next/mdx": "^15.0.0",
-    "@shikijs/rehype": "^3.0.0",
-    "clsx": "^2.0.0",
-    "framer-motion": "^11.0.0",
-    "fuse.js": "^7.1.0",
-    "lucide-react": "^0.400.0",
     "next": "^15.5.18",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "rehype-autolink-headings": "^7.0.0",
-    "rehype-slug": "^6.0.0",
-    "remark-gfm": "^4.0.0",
-    "shiki": "^3.0.0",
-    "tailwind-merge": "^3.0.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.0.0",
-    "@tailwindcss/postcss": "^4.2.1",
-    "@testing-library/jest-dom": "^6.0.0",
-    "@testing-library/react": "^16.0.0",
-    "@types/mdx": "^2.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^4.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.0.0",
-    "jsdom": "^26.0.0",
-    "tailwindcss": "^4.0.0",
-    "ts-prune": "^0.10.3",
-    "typescript": "^5.5.0",
-    "vitest": "^3.0.0"
+    "typescript": "^5.5.0"
   }
 }

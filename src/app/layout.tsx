@@ -1,96 +1,48 @@
-import type { Metadata } from "next";
-import { Bangers, Space_Mono, Inter } from "next/font/google";
-import { Header } from "@/components/header";
-import { Footer } from "@/components/footer";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
-import { Starfield } from "@/components/starfield";
-import { JsonLd } from "@/components/json-ld";
-import { BackToTop } from "@/components/back-to-top";
-import { display } from "@/data/stats";
+import { Footer } from "@/components/footer";
+import { Header } from "@/components/header";
+import { DESCRIPTION, SITE_URL, TAGLINE } from "@/data/site";
 import "./globals.css";
+import "./home.css";
+import "./film.css";
+import "./pages.css";
 
-const bangers = Bangers({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-bangers",
-  display: "swap",
-});
-
-const spaceMono = Space_Mono({
-  weight: ["400", "700"],
-  subsets: ["latin"],
+// Kept in the repo so a build needs no network. Latin subsets from Google Fonts; licences sit beside them.
+// Bangers and Space Mono are the version 23 fonts. Roles: docs/design-v24.md
+const bangers = localFont({ src: "../fonts/bangers-400.woff2", variable: "--font-bangers", display: "swap", adjustFontFallback: false });
+const lettering = localFont({ src: "../fonts/comic-neue-700.woff2", weight: "700", variable: "--font-lettering", display: "swap" });
+const franklin = localFont({ src: "../fonts/libre-franklin-400-900.woff2", weight: "400 900", variable: "--font-franklin", display: "swap" });
+const spaceMono = localFont({
+  src: [{ path: "../fonts/space-mono-400.woff2", weight: "400" }, { path: "../fonts/space-mono-700.woff2", weight: "700" }],
   variable: "--font-space-mono",
   display: "swap",
+  adjustFontFallback: false,
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
+const images = [{ url: "/images/og-image.jpg", width: 1200, height: 630, alt: `VoidForge. ${TAGLINE}.` }];
 
 export const metadata: Metadata = {
-  title: {
-    template: "%s | VoidForge",
-    default: "VoidForge — From Nothing, Everything",
-  },
-  description:
-    `AI-powered development methodology. ${display.commands} commands, ${display.agents} agents, ${display.universes} universes, ${display.patterns} patterns. From PRD to production with campaign-driven autonomous builds.`,
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://voidforge.build"
-  ),
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    siteName: "VoidForge",
-    title: "VoidForge — From Nothing, Everything",
-    description:
-      `AI-powered development methodology. ${display.commands} commands, ${display.agents} agents, ${display.universes} universes. From PRD to production with campaign-driven autonomous builds.`,
-    images: [
-      {
-        url: "/images/og-image.png",
-        width: 1792,
-        height: 1024,
-        alt: `VoidForge — From Nothing, Everything. ${display.agents} AI agents across ${display.universes} fictional universes.`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "VoidForge — From Nothing, Everything",
-    description:
-      `AI-powered development methodology. ${display.commands} commands, ${display.agents} agents, ${display.universes} universes. From PRD to production with campaign-driven autonomous builds.`,
-    images: ["/images/og-image.png"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { template: "%s | VoidForge", default: `VoidForge: ${TAGLINE.toLowerCase()}` },
+  description: DESCRIPTION,
+  openGraph: { type: "website", locale: "en_US", siteName: "VoidForge", images },
+  twitter: { card: "summary_large_image", images },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: "#0a0a0f",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${bangers.variable} ${spaceMono.variable} ${inter.variable}`}
-    >
-      <body className="font-sans bg-[var(--vf-void)] text-[var(--vf-text)] min-h-screen flex flex-col antialiased relative">
-        <JsonLd />
-        <Starfield />
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[var(--vf-forge-orange)] focus:text-black focus:font-bold focus:rounded-md"
-        >
-          Skip to main content
-        </a>
+    <html lang="en" className={[bangers, lettering, franklin, spaceMono].map((f) => f.variable).join(" ")}>
+      <body>
+        <a href="#main" className="skip">Skip to the content</a>
         <Header />
-        <main id="main-content" className="flex-1 relative z-10">{children}</main>
+        <main id="main" className="comic void">{children}</main>
         <Footer />
-        <BackToTop />
         <Analytics />
       </body>
     </html>

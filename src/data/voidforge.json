@@ -1,0 +1,1674 @@
+{
+  "version": "24.0.1",
+  "commit": "63bcc53f844475de862780baf351163ab55bbc70",
+  "areas": [
+    {
+      "slug": "deploy",
+      "name": "Deploys",
+      "bytes": 8085,
+      "paths": [
+        "**/deploy*",
+        "**/*deploy*.sh",
+        "**/release*.sh",
+        "**/rollback*",
+        "**/Makefile",
+        "**/ecosystem.config.*",
+        "**/Dockerfile*",
+        "**/docker-compose*.y*ml",
+        "**/compose*.y*ml",
+        "**/.env*",
+        "**/*.env",
+        ".github/workflows/*deploy*",
+        ".github/workflows/*release*"
+      ],
+      "lessons": [
+        {
+          "id": "VF-01",
+          "title": "rsync --delete destroys files that only exist on the server",
+          "trigger": "`rsync … --delete` in a deploy script or command.",
+          "symptom": "uploads, avatars, generated media or `data/` vanish after a deploy. Tests and CI were green.",
+          "fix": "exclude every directory that receives runtime content: `--exclude .env --exclude .git --exclude node_modules --exclude public/uploads --exclude public/avatars --exclude data/` plus any project-specific ones. Better: deploy into a fresh release directory and switch a symlink, so `--delete` never touches shared state.",
+          "verify": "run the deploy with `--dry-run --itemize-changes` and confirm no `*deleting` line names a runtime directory.",
+          "notThis": "static sites whose whole tree is build output; `--delete` is correct there.",
+          "check": "`vf-check rsync-excludes <script>`",
+          "source": "FR #103 (250 avatar files destroyed; the recovery attempt then cleared 251 DB fields)."
+        },
+        {
+          "id": "VF-02",
+          "title": "An SPA catch-all makes status-only health probes pass on a broken deploy",
+          "trigger": "writing a post-deploy probe, health check or smoke test for an app served behind an SPA fallback.",
+          "symptom": "`curl -f https://host/api/health` returns 200 while the API is down, because the catch-all serves `index.html`. The rollback never fires.",
+          "fix": "assert the Content-Type (`application/json`) and a body field (`jq -e .ok`), never the status alone.",
+          "verify": "point the probe at a path that does not exist. It must fail.",
+          "notThis": "servers with no catch-all route.",
+          "check": "`vf-check spa-probe <base-url> <path> [body-regex]`",
+          "source": "FR #371; pattern `post-deploy-probe.sh`."
+        },
+        {
+          "id": "VF-03",
+          "title": "The served artifact is not the built artifact",
+          "trigger": "\"deploy succeeded\" based on build output or the platform's success message.",
+          "symptom": "the old bundle keeps serving (CDN cache, wrong root, the process manager restarted the old build).",
+          "fix": "embed a build fingerprint (git SHA or hash) and fetch it through the public URL after deploy. For static hosts, check the Content-Type and length of the files that *changed* in this deploy. `text/html` on a `.js` path means the file is missing.",
+          "verify": "the fingerprint at the public URL equals `git rev-parse HEAD`.",
+          "notThis": "local dev servers.",
+          "source": "DEVOPS \"served artifact\" and \"post-push fingerprint\" sections; FR #123."
+        },
+        {
+          "id": "VF-04",
+          "title": "Stale build output deploys old code past green tests",
+          "trigger": "deploy scripts that ship `dist/`, `build/` or `.next/` without building in the same run.",
+          "symptom": "tests pass on source while production runs last week's code.",
+          "fix": "build inside the deploy script. Or refuse if `find src -newer dist/<entry> | head -1` prints anything. Run the tests and `tsc --noEmit` before the build, not just the build.",
+          "verify": "touch a source file and confirm the script rebuilds or refuses.",
+          "source": "DEVOPS \"Build artifact freshness\"; FR #298, #299."
+        },
+        {
+          "id": "VF-05",
+          "title": "Never kill the port a process manager owns",
+          "trigger": "`fuser -k`, `kill $(lsof -t -i:PORT)` or `pkill node` on a host where PM2, systemd or Docker supervises the app.",
+          "symptom": "the manager restarts the *old* build, which races the new one. Stale code served for 30+ minutes.",
+          "fix": "`pm2 reload <app>`, `systemctl restart <unit>` or `docker compose up -d`. Always go through the manager.",
+          "source": "FR #123."
+        },
+        {
+          "id": "VF-06",
+          "title": "Credentials in git remote URLs leak on every `git remote -v`",
+          "trigger": "setting up a deploy remote or clone with a token available (`https://user:TOKEN@github.com/...`).",
+          "symptom": "the token appears in CI logs, deploy output and screen shares.",
+          "fix": "use SSH remotes, or a credential helper, or `GIT_ASKPASS`. Never put a token inline.",
+          "check": "`vf-check remote-creds [repo-dir]`",
+          "source": "DEVOPS \"VCS config is a secret surface\"; FR #394."
+        },
+        {
+          "id": "VF-07",
+          "title": "eval-export of a .env file mangles secrets that contain `$`",
+          "trigger": "`export $(cat .env | xargs)`, `eval \"export $line\"`, or `set -a; . .env` in a script.",
+          "symptom": "bcrypt hashes (`$2b$12$…`), JWT keys and some base64 values silently change. Logins fail only in production.",
+          "fix": "let the runtime read the file (`node --env-file`, systemd `EnvironmentFile=`, Compose `env_file:`), or parse it literally with `while IFS='=' read -r k v; do export \"$k=$v\"; done`.",
+          "check": "`vf-check env-eval [files…]`",
+          "source": "DEVOPS \"Env-File Loading Safety\"."
+        },
+        {
+          "id": "VF-08",
+          "title": "An empty-string env var is not \"unset\"",
+          "trigger": "`${VAR:-}` in a compose file or shell, `VAR=` in an env file, or a new optional config value.",
+          "symptom": "(a) `process.env.X ?? default` keeps `\"\"` and the default never applies. (b) `z.string().url().optional()` rejects `\"\"` and the service crash-loops at boot.",
+          "fix": "omit the variable entirely, or normalise `\"\" → undefined` before validating (`z.preprocess(v => v === \"\" ? undefined : v, …)`).",
+          "verify": "boot with `VAR=` set to empty. The service must start with the default.",
+          "source": "FR #352."
+        },
+        {
+          "id": "VF-09",
+          "title": "`docker compose config` passing does not mean the stack deploys",
+          "trigger": "validating a compose stack or adding an override file.",
+          "symptom": "a missing service, network or volume only surfaces at `up`. Overlay files *merge* `depends_on`, `environment` and ports instead of replacing them, so a value you meant to drop survives.",
+          "fix": "validate with `docker compose up --dry-run`. Use `!override` or `!reset` in overlays to replace or clear an inherited key.",
+          "source": "FR #352."
+        },
+        {
+          "id": "VF-10",
+          "title": "Reading `.git/refs/heads/*` breaks after `git gc`",
+          "trigger": "code that exposes the git SHA (`/healthz`, build info) by reading ref files.",
+          "symptom": "after gc packs the refs, the endpoint shows the raw `ref: refs/heads/main` string instead of a SHA.",
+          "fix": "`git rev-parse HEAD` at build time, baked into the artifact. Or resolve in order: loose ref, then `packed-refs`, then error.",
+          "verify": "`git gc` in a copy of the deploy tree, then hit the endpoint.",
+          "check": "`vf-check git-sha [repo-dir]`",
+          "source": "FR #397; pattern `git-sha-resolve.sh`."
+        },
+        {
+          "id": "VF-11",
+          "title": "Name the deploy target explicitly",
+          "trigger": "`vercel`, `wrangler pages deploy`, `netlify deploy` or a platform CLI without an explicit environment.",
+          "symptom": "a preview deploy you believed was production, or a production deploy from the wrong branch.",
+          "fix": "always pass `--prod` / `--branch=main` / `--env production`, and read the deploy list afterwards to confirm which environment changed.",
+          "source": "DEVOPS \"Deploy target verification\"."
+        },
+        {
+          "id": "VF-12",
+          "title": "A vendor PUT that returns 200 may have ignored your fields",
+          "trigger": "DNS, CDN or SaaS settings changed through an API whose response does not echo the object.",
+          "symptom": "the script reports success, but the setting never changed. The cause is a plan-gated or unsupported field.",
+          "fix": "follow every such write with a GET, and assert the fields you set.",
+          "source": "FR #353."
+        },
+        {
+          "id": "VF-13",
+          "title": "The first deploy of a project fails differently",
+          "trigger": "the first production deploy of a new project.",
+          "symptom": "missing runtime deps, wrong env var names, missing directories, process manager not installed, sending domain not verified (the email API returns 403).",
+          "fix": "after the first deploy, check the process manager status and the env vars the app actually loaded. Send one real email, and complete one real sign-in. Fire every external credential once against the provider's live API. Env-var-set is not done.",
+          "source": "FR #147, #360."
+        }
+      ]
+    },
+    {
+      "slug": "host",
+      "name": "Hosts and proxies",
+      "bytes": 5672,
+      "paths": [
+        "**/*.service",
+        "**/*.timer",
+        "**/*.socket",
+        "**/systemd/**",
+        "**/nginx/**",
+        "**/*nginx*.conf",
+        "**/sites-available/**",
+        "**/Caddyfile*",
+        "**/provision*",
+        "**/*cloudflare*",
+        "**/wrangler.toml",
+        "**/_headers",
+        "**/_redirects"
+      ],
+      "lessons": [
+        {
+          "id": "VF-14",
+          "title": "Deleting a file a systemd unit pins breaks the next restart",
+          "trigger": "`rm` or cleanup of files on a host that runs services. Also writing a `ReadWritePaths=` line that names individual files.",
+          "symptom": "nothing happens at deletion time. On the next restart the unit fails with `status=226/NAMESPACE` and crash-loops.",
+          "fix": "before deleting, run `grep -rl '<path>' /etc/systemd/system/ /etc/nginx/ /etc/supervisor/`. In units, bind the parent *directory* in `ReadWritePaths=`, never single files.",
+          "verify": "`systemctl restart <unit> && systemctl is-active <unit>` after the cleanup, not just before it.",
+          "source": "FR #396."
+        },
+        {
+          "id": "VF-15",
+          "title": "`MemoryDenyWriteExecute=true` kills Node, JVM and other JIT runtimes",
+          "trigger": "hardening a systemd unit for a Node.js (V8), JVM, PyPy or .NET service.",
+          "symptom": "SIGTRAP or a crash at boot right after \"hardening\".",
+          "fix": "keep the other sandboxing directives and omit MDWE for JIT runtimes. Go, Rust and C binaries can keep it.",
+          "source": "FR #344."
+        },
+        {
+          "id": "VF-16",
+          "title": "Cloudflare Flexible TLS plus an origin HTTPS redirect is an infinite loop",
+          "trigger": "\"force HTTPS\" in nginx or Caddy, or an origin cert setup, behind a proxied Cloudflare zone.",
+          "symptom": "`ERR_TOO_MANY_REDIRECTS` for every visitor. A valid cert on a sibling host proves nothing about this zone's mode.",
+          "fix": "choose one. Either set the zone to Full (strict) and keep the origin redirect, or keep Flexible and remove the origin's HTTP→HTTPS 301. Check the mode via the API (token scope Zone:SSL Read) before you write the redirect.",
+          "verify": "count the hops, don't read config: `curl -sIL --max-redirs 10 http://host/ | grep -ci '^location:'` must be 2 or fewer (http→https→www is normal); a loop runs into the cap of 10.",
+          "check": "`vf-check redirect-loop <url>`",
+          "source": "FR #344."
+        },
+        {
+          "id": "VF-17",
+          "title": "Behind Cloudflare, `X-Forwarded-For` is attacker-controlled",
+          "trigger": "client-IP logic for rate limiting, audit logs or allowlists behind a proxy.",
+          "symptom": "a rotated, spoofed `X-Forwarded-For` header gets a fresh rate-limit bucket on every request, so the login limiter does nothing.",
+          "fix": "have nginx trust Cloudflare ranges with `real_ip_header CF-Connecting-IP`, and make the app read `X-Real-IP` with the socket peer as fallback. Never take the first XFF hop.",
+          "verify": "a test sends a spoofed XFF and asserts the limiter still trips after N attempts.",
+          "source": "FR #403."
+        },
+        {
+          "id": "VF-18",
+          "title": "Cloudflare may strip origin security headers",
+          "trigger": "setting CSP, HSTS or COOP in nginx for a proxied zone.",
+          "symptom": "the origin config looks right, but the headers are absent in the browser.",
+          "fix": "set them at Cloudflare (Transform Rules / managed headers), then verify against the public URL: `curl -sI https://host/ | grep -i content-security`.",
+          "notThis": "DNS-only (grey-cloud) records.",
+          "source": "FR #403."
+        },
+        {
+          "id": "VF-19",
+          "title": "A password gate kills link previews unless three things line up",
+          "trigger": "gating a site and wanting shareable links (iMessage, Slack, WhatsApp unfurls).",
+          "symptom": "no preview card.",
+          "fix": "do all three together. Serve the OG image and favicon from public routes. Return 200, not 401, on the gate page with the OG meta tags. Allow the unfurler bots in robots.txt while keeping `noindex`.",
+          "source": "FR #403."
+        },
+        {
+          "id": "VF-20",
+          "title": "Root-owned bind-mount files make unprivileged cleanup fail halfway",
+          "trigger": "`rm -rf` on a Docker bind-mount path from a deploy or teardown script.",
+          "symptom": "permission denied mid-teardown, leaving a half-removed tree.",
+          "fix": "run `stat -c %U <path>` at plan time. If root owns it and the script doesn't run as root, emit an explicit `sudo rm -rf <path>` runbook step instead of failing later.",
+          "source": "FR #353."
+        },
+        {
+          "id": "VF-21",
+          "title": "An isolated service user cannot traverse your home directory",
+          "trigger": "running a sandboxed or privilege-dropped process (systemd `User=`, `DynamicUser=`, `sudo -u`). Also locking down a shared parent directory.",
+          "symptom": "the dev path (running as you) works. The production path fails because the venv, node or binary lives under `~`, or because a `chmod` on a parent locks out another service account.",
+          "fix": "install runtimes outside `$HOME` (`/opt/<app>`). Before tightening a parent dir, list every service account that traverses it. Exercise the *real* production launch path once before arming anything autonomous.",
+          "source": "FR #372, #382."
+        },
+        {
+          "id": "VF-22",
+          "title": "`pkill -f <pattern>` can kill its own shell",
+          "trigger": "`pkill -f` in a script or one-liner whose own command line contains the pattern.",
+          "symptom": "the script dies mid-operation (exit 144) halfway through a daemon flip.",
+          "fix": "use a pidfile (`pkill -F`) or the bracket trick `pkill -f '[s]tart-worker.mjs'`.",
+          "source": "FR #394."
+        },
+        {
+          "id": "VF-23",
+          "title": "Persistent agent jobs need OS schedulers",
+          "trigger": "scheduling a recurring local job for Claude or a daemon.",
+          "symptom": "a session cron looks created but does not survive the session. Cloud triggers have no local filesystem.",
+          "fix": "use launchd (macOS) or systemd timers (Linux) that call the `claude` CLI or the script directly.",
+          "source": "LESSONS \"CronCreate and RemoteTrigger limitations\"."
+        }
+      ]
+    },
+    {
+      "slug": "data",
+      "name": "Databases",
+      "bytes": 3632,
+      "paths": [
+        "**/migrations/**",
+        "**/migrate*",
+        "**/*.sql",
+        "**/prisma/**",
+        "**/schema.prisma",
+        "**/alembic/**",
+        "**/drizzle/**",
+        "**/supabase/**",
+        "**/*rls*",
+        "**/*tenant*",
+        "**/conftest.py",
+        "**/db/**"
+      ],
+      "lessons": [
+        {
+          "id": "VF-24",
+          "title": "A SUPERUSER or BYPASSRLS test role makes every RLS test pass",
+          "trigger": "writing tenant-isolation or row-level-security tests, or test DB fixtures.",
+          "symptom": "isolation tests are green, and stay green when you delete the policy. The test connection's role bypasses RLS: Postgres superusers always do, and Docker images default to one.",
+          "fix": "run the assertions as a non-owner app role (`SET LOCAL ROLE app_user` inside a SAVEPOINT, the `db_as_app` fixture pattern). The table owner also bypasses RLS unless `FORCE ROW LEVEL SECURITY` is set.",
+          "verify": "drop or disable the policy. At least one test must go red.",
+          "check": "`vf-check bypassrls [database-url]`",
+          "source": "pattern `rls-test-fixture.py`; multi-tenant field reports."
+        },
+        {
+          "id": "VF-25",
+          "title": "Idempotent boot-time DDL still fails on ownership",
+          "trigger": "`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX` or a migration runner executed at app boot.",
+          "symptom": "it works in dev, which uses one role for everything. In prod, with split roles, boot fails with `must be owner of table`, or worse, serves a half-migrated schema.",
+          "fix": "run migrations as the owning role in a deploy step, not at boot. Or grant the app role what the boot DDL needs, and check with `SELECT tablename, tableowner FROM pg_tables WHERE schemaname='public'`.",
+          "source": "FR #354."
+        },
+        {
+          "id": "VF-26",
+          "title": "Migration dry-runs must diff against live state",
+          "trigger": "a data migration with a dry-run or mapping table.",
+          "symptom": "the dry-run is clean, but the real run misses rows created at runtime (OAuth connections, multi-account entries).",
+          "fix": "the dry-run queries the live tables and reports unmapped rows. Do not validate only against the authored mapping.",
+          "source": "LESSONS (Kongo v6.1)."
+        },
+        {
+          "id": "VF-27",
+          "title": "Every write path to the same data needs the same safety",
+          "trigger": "adding a second endpoint, job or script that mutates an existing table.",
+          "symptom": "the new path skips the lock, transaction, version check or validation that the original had. Data corruption follows.",
+          "fix": "grep every writer of the table (`UPDATE <table>`, `.update(`, ORM model writes) and align their safety mechanisms.",
+          "source": "Picard \"Data Mutation Parity\"; Thanos sibling verification."
+        },
+        {
+          "id": "VF-28",
+          "title": "Before a destructive data fix, check what a backup can restore",
+          "trigger": "a recovery or cleanup that deletes or nulls rows, especially right after an incident.",
+          "symptom": "the recovery destroys more than the incident did (251 DB fields cleared after 250 files were lost).",
+          "fix": "snapshot first (`pg_dump -t <table>`), scope the statement with a `WHERE` you have `SELECT`ed first, and run it in a transaction you inspect before `COMMIT`.",
+          "source": "FR #103."
+        },
+        {
+          "id": "VF-29",
+          "title": "Credential-store deletion needs a consumer inventory off-repo",
+          "trigger": "deleting or migrating `.env` files, vault entries, `~/.netrc`, `~/.git-credentials` or similar.",
+          "symptom": "a cron job, systemd unit, PM2 app or login shell that read the store breaks days later.",
+          "fix": "before deletion, search crontab, systemd units, PM2 ecosystem files and shell profiles, not just the repo. Re-trigger each consumer after migrating.",
+          "source": "FR #394; pattern `credential-store-migration.md`."
+        }
+      ]
+    },
+    {
+      "slug": "auth",
+      "name": "Auth and payments",
+      "bytes": 4438,
+      "paths": [
+        "**/auth/**",
+        "**/*auth*",
+        "**/*session*",
+        "**/*login*",
+        "**/*signin*",
+        "**/*oauth*",
+        "**/*sso*",
+        "**/*webhook*",
+        "**/webhooks/**",
+        "**/middleware.*",
+        "**/*rate*limit*",
+        "**/*billing*",
+        "**/*payment*",
+        "**/*checkout*"
+      ],
+      "lessons": [
+        {
+          "id": "VF-30",
+          "title": "Never link accounts on an unverified email claim",
+          "trigger": "Sign in with Apple, Google or any OIDC provider that links to or merges an existing account by email.",
+          "symptom": "account takeover. One provider's exchange checked `email_verified`; the sibling provider's didn't. 429 green tests did not catch it.",
+          "fix": "link by email only when the IdP asserts the email is verified, for *every* provider path. Apple sends `email_verified` as a string or a boolean, and private-relay addresses complicate it. Otherwise create a new account or require a signed-in linking step.",
+          "verify": "a test signs in through each provider with `email_verified: false` and an existing user's email. It must not get that user's session.",
+          "source": "FR #388."
+        },
+        {
+          "id": "VF-31",
+          "title": "Resolve the webhook's user from what *you* sent, not from the payload's email",
+          "trigger": "a payment or subscription webhook that grants entitlements.",
+          "symptom": "an email fallback grants premium to the wrong user. HMAC and idempotency were verified, but the identity trust boundary wasn't.",
+          "fix": "carry your own user ID through checkout (client reference or metadata) and resolve by it. Remove email-match fallbacks. Never delete an idempotency key because a later DB write failed, or a forced error replays the event.",
+          "source": "FR #296."
+        },
+        {
+          "id": "VF-32",
+          "title": "Cancel account-scoped pending writes on every auth transition",
+          "trigger": "debounced or throttled saves, queued requests, or optimistic writes in an app with sign-out or account switching.",
+          "symptom": "a write scheduled by user A fires after sign-out, under user B's cookie. That is a silent cross-account write.",
+          "fix": "on sign-out, user switch or token rotation, clear the timers and abort in-flight requests. Bind the principal into the request when it is scheduled, so a late fire fails closed.",
+          "source": "FR #371."
+        },
+        {
+          "id": "VF-33",
+          "title": "Compare secrets in constant time",
+          "trigger": "comparing OTPs, reset tokens, API keys, CSRF tokens or webhook signatures.",
+          "symptom": "`===` on a secret leaks it byte by byte through timing. One codebase used `timingSafeEqual` for CSRF but `!==` for its OTP.",
+          "fix": "use `crypto.timingSafeEqual` on equal-length buffers, or `hmac.compare_digest`.",
+          "source": "FR #36."
+        },
+        {
+          "id": "VF-34",
+          "title": "Security primitives fail closed",
+          "trigger": "an encryption helper, permission gate, content filter or visibility rule with a default branch.",
+          "symptom": "`encrypt()` returns plaintext when the key is unset, or the unknown case in a privacy gate allows access.",
+          "fix": "throw on missing configuration. The default branch denies. A hardcoded fallback (`?? 'dev-secret'`) is an incomplete fix, so grep for it.",
+          "source": "Kenobi learnings; LESSONS \"Fail-open defaults\"."
+        },
+        {
+          "id": "VF-35",
+          "title": "Don't await best-effort side effects on the sign-in path",
+          "trigger": "analytics, audit or cache-warm calls inside a login or callback handler.",
+          "symptom": "when the telemetry backend is slow or down, nobody can sign in.",
+          "fix": "queue the call, or fire it without awaiting and catch errors. Keep the auth path dependent only on auth.",
+          "source": "FR #352."
+        },
+        {
+          "id": "VF-36",
+          "title": "NextAuth v5 wraps errors thrown in `authorize()`",
+          "trigger": "custom error messages from a credentials provider.",
+          "symptom": "every failure reaches the client as a generic `CredentialsSignin`. Auto-login after signup with verification required sends duplicate emails.",
+          "fix": "fetch the specific reason from a separate endpoint. Don't auto-login when verification is required, and don't redirect verification links into authenticated routes.",
+          "source": "FR #115."
+        },
+        {
+          "id": "VF-37",
+          "title": "Encrypting a field at rest doesn't cover its other exits",
+          "trigger": "adding encryption to a stored field.",
+          "symptom": "the DB copy is encrypted, but pub/sub messages, SSE or WebSocket broadcasts, logs and API responses still carry plaintext.",
+          "fix": "grep the variable through every consumer in the same change.",
+          "source": "Kenobi \"Encryption Egress Audit\"."
+        }
+      ]
+    },
+    {
+      "slug": "tests-ci",
+      "name": "Tests and CI",
+      "bytes": 4443,
+      "paths": [
+        ".github/workflows/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/test_*.py",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/e2e/**",
+        "**/playwright.config.*",
+        "**/vitest.config.*",
+        "**/jest.config.*"
+      ],
+      "lessons": [
+        {
+          "id": "VF-38",
+          "title": "A gate you haven't seen fail is not a gate",
+          "trigger": "adding a test, assertion, CI gate, probe or monitor that is meant to catch a class of failure.",
+          "symptom": "a vacuous check: `expect(x).toBe(x)`, an unreachable `else`, a guard the test never exercises. It reads as covered and protects nothing. In one session this recurred four times.",
+          "fix": "plant the failure. Invert the condition, revert the guarded code, or remove the policy. Watch the gate go red, then restore.",
+          "verify": "write down the planted change and the red output in the commit or PR.",
+          "source": "FR #352; Batman \"planted-bug check\"."
+        },
+        {
+          "id": "VF-39",
+          "title": "Test the real producer, not a hand-built copy of its output",
+          "trigger": "a new error kind, event, flag or marker with a consumer that reacts to it.",
+          "symptom": "the consumer is wired and its test is green, but nothing in production ever emits the signal. The function that should have emitted it has zero callers.",
+          "fix": "grep for the production call site that emits it, and drive the test through the real intake path.",
+          "source": "FR #395."
+        },
+        {
+          "id": "VF-40",
+          "title": "Follow the data to its consumer",
+          "trigger": "code that produces a URL, storage key, error shape or field another module reads.",
+          "symptom": "each file looks right alone. An upload uses the `avatars/` prefix while the proxy allows only `uploads/`, and the UI shows a generic error instead of the server's message.",
+          "fix": "read the consumer in the same change. Then exercise the path once against the running server: upload, then fetch; submit an invalid value and read the message shown.",
+          "source": "LESSONS (Kongo Sprint 4)."
+        },
+        {
+          "id": "VF-41",
+          "title": "Workspace-scoped CI skips root pretest hooks",
+          "trigger": "`npm run test -w <pkg>` or `pnpm --filter` in CI for a monorepo with a root `pretest`.",
+          "symptom": "the root validators never run in CI, which hides platform bugs until release.",
+          "fix": "run `npm test` at the repo root in CI.",
+          "source": "FR #308."
+        },
+        {
+          "id": "VF-42",
+          "title": "A lockfile from another OS skips native optional deps",
+          "trigger": "`npm ci` on Linux CI with a lockfile generated on macOS (rollup, esbuild, sharp, swc).",
+          "symptom": "`Cannot find module @rollup/rollup-linux-x64-gnu`.",
+          "fix": "regenerate on the CI OS, add the platform packages as optional deps, or `rm package-lock.json && npm install` in that job (npm bug #4828).",
+          "source": "v23.9.2 publish failure."
+        },
+        {
+          "id": "VF-43",
+          "title": "A server action that \"hangs\" may have returned an error",
+          "trigger": "a Playwright or e2e wait on navigation after a form submit (Next.js server actions).",
+          "symptom": "a 90-second timeout that looks like a server hang.",
+          "fix": "check the action POST status. 303 means it redirected; 200 means it *returned*, usually an error state. Seed test accounts as unmetered, or quota exhaustion looks exactly like this.",
+          "source": "FR #374."
+        },
+        {
+          "id": "VF-44",
+          "title": "Generated-image routes crash silently; probe them",
+          "trigger": "`opengraph-image.*` or `twitter-image.*` routes, or any generated media route.",
+          "symptom": "the meta tag exists, but the route 500s in prod (satori cannot decode WebP or AVIF and throws on relative paths). Screenshot passes never visit it.",
+          "fix": "`curl -sI` each route and require 200 plus `Content-Type: image/*`.",
+          "source": "FR #404."
+        },
+        {
+          "id": "VF-45",
+          "title": "A green build doesn't catch render-gate regressions",
+          "trigger": "removing or renaming a prop or context value that a component's render condition reads.",
+          "symptom": "a panel becomes invisible to every signed-in user while tsc, the unit suite and an e2e of a *different* page stay green.",
+          "fix": "screenshot each changed component signed in and signed out, and re-read any `if (!x) return null` that keys off the changed prop.",
+          "source": "FR #375."
+        },
+        {
+          "id": "VF-46",
+          "title": "Mocks of methods that don't exist on the real class",
+          "trigger": "hand-written mocks of an SDK or client.",
+          "symptom": "tests pass and production throws `x is not a function`. This shipped three times.",
+          "fix": "type the mock against the real class (`vi.mocked`, `jest.Mocked<T>`, `create_autospec`), or run one contract test against the real SDK.",
+          "source": "LESSONS \"Mock tests hide interface mismatches\"."
+        }
+      ]
+    },
+    {
+      "slug": "ai",
+      "name": "LLM features",
+      "bytes": 2135,
+      "paths": [
+        "**/*prompt*",
+        "**/prompts/**",
+        "**/ai/**",
+        "**/llm/**",
+        "**/*llm*",
+        "**/agents/**/*.ts",
+        "**/agents/**/*.py",
+        "**/agents/**/*.js",
+        "**/*openai*",
+        "**/*anthropic*",
+        "**/*claude*.ts",
+        "**/*claude*.py",
+        "**/*claude*.js"
+      ],
+      "lessons": [
+        {
+          "id": "VF-47",
+          "title": "The model emits intent; deterministic code binds identity",
+          "trigger": "an LLM output that names catalog entities (sets, products, users, rows) used for lookup.",
+          "symptom": "a substring match on the model's free text returns a mash-up. \"All of the 151 set\" matched four languages and dropped the chase cards.",
+          "fix": "the model returns an intent field (`setQuery: \"151\"`). An alias map plus ranking rules resolve that to a real ID. The catalog is the source of truth.",
+          "source": "FR #374."
+        },
+        {
+          "id": "VF-48",
+          "title": "Prompt examples and output schemas drift apart",
+          "trigger": "changing a Zod or JSON schema that validates model output, or the prompt that shows the example output.",
+          "symptom": "every response fails validation silently. The example shows `\"threads\": []` while the schema requires five fields per thread.",
+          "fix": "generate the prompt example from the schema, or add a test that validates the example against it.",
+          "source": "FR #299."
+        },
+        {
+          "id": "VF-49",
+          "title": "LLM-produced IDs are labels, not keys",
+          "trigger": "deduplicating or updating records using an ID the model wrote.",
+          "symptom": "duplicates and overwritten rows, because the model renumbers or reuses IDs between calls.",
+          "fix": "key on a content hash or a server-assigned ID, and treat the model's ID as display text.",
+          "source": "pattern `llm-state-dedup.ts`."
+        },
+        {
+          "id": "VF-50",
+          "title": "Statistical code can pass tests that assert the bug",
+          "trigger": "significance tests, bandits, scoring or forecasting code.",
+          "symptom": "green tests and wrong math. The control was the worst variant, the CDF was used as confidence, and a timeout was shorter than the job.",
+          "fix": "test against known-good values computed independently (a textbook example, scipy), not against the function's own output.",
+          "source": "LEARNINGS \"Statistical code passes tests\"."
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "bypassrls",
+      "lesson": "VF-24",
+      "about": "the DB role your tests connect as cannot bypass row-level security"
+    },
+    {
+      "name": "env-eval",
+      "lesson": "VF-07",
+      "about": "no eval/xargs-style .env loading that mangles '$' in secrets"
+    },
+    {
+      "name": "git-sha",
+      "lesson": "VF-10",
+      "about": "code reading .git/refs/heads/* must also handle packed-refs"
+    },
+    {
+      "name": "redirect-loop",
+      "lesson": "VF-16",
+      "about": "URL resolves in ≤2 redirect hops (catches Cloudflare Flexible loops)"
+    },
+    {
+      "name": "remote-creds",
+      "lesson": "VF-06",
+      "about": "no credentials embedded in git remote URLs"
+    },
+    {
+      "name": "rsync-excludes",
+      "lesson": "VF-01",
+      "about": "every rsync --delete in deploy scripts carries excludes"
+    },
+    {
+      "name": "spa-probe",
+      "lesson": "VF-02",
+      "about": "a health/API path returns non-HTML content (and matches a body regex)"
+    }
+  ],
+  "skills": [
+    "cast",
+    "debrief",
+    "lessons",
+    "preflight",
+    "review",
+    "setup",
+    "ux"
+  ],
+  "lenses": [
+    "authz-session",
+    "claims-vs-code",
+    "contracts",
+    "runtime-ops",
+    "tenancy-data",
+    "ui-states"
+  ],
+  "crew": {
+    "voices": [
+      {
+        "name": "Bashir",
+        "universe": "Star Trek",
+        "job": "debrief",
+        "command": "/voidforge:debrief",
+        "line": "Clinical and brief: diagnose, record, discharge."
+      },
+      {
+        "name": "Kusanagi",
+        "universe": "Anime",
+        "job": "preflight",
+        "command": "/voidforge:preflight",
+        "line": "Quiet, exact, no ceremony: run the checks, report the table, stop on red."
+      },
+      {
+        "name": "Thanos",
+        "universe": "Marvel",
+        "job": "review",
+        "command": "/voidforge:review",
+        "line": "Inevitable, not theatrical: every finding carries proof, or it dies in the refute pass."
+      },
+      {
+        "name": "Galadriel",
+        "universe": "Tolkien",
+        "job": "ux",
+        "command": "/voidforge:ux",
+        "line": "She sees what is there, not what the code intends."
+      },
+      {
+        "name": "Sisko",
+        "universe": "Star Trek",
+        "job": "campaign",
+        "command": "/voidforge-campaign:campaign",
+        "line": "One mission, one commit, and done means the script says PASS."
+      },
+      {
+        "name": "Batman",
+        "universe": "DC",
+        "job": "planted bugs",
+        "command": null,
+        "line": null
+      }
+    ],
+    "lenses": [
+      {
+        "name": "Kenobi",
+        "universe": "Star Wars",
+        "lens": "authz"
+      },
+      {
+        "name": "Spock",
+        "universe": "Star Trek",
+        "lens": "tenancy"
+      },
+      {
+        "name": "Kusanagi",
+        "universe": "Anime",
+        "lens": "runtime"
+      },
+      {
+        "name": "Riker",
+        "universe": "Star Trek",
+        "lens": "contracts"
+      },
+      {
+        "name": "Galadriel",
+        "universe": "Tolkien",
+        "lens": "ui-states"
+      },
+      {
+        "name": "Troi",
+        "universe": "Star Trek",
+        "lens": "claims"
+      }
+    ],
+    "refuters": [
+      {
+        "name": "Deathstroke",
+        "universe": "DC"
+      },
+      {
+        "name": "Feyd-Rautha",
+        "universe": "Dune"
+      },
+      {
+        "name": "Loki",
+        "universe": "Marvel"
+      },
+      {
+        "name": "Maul",
+        "universe": "Star Wars"
+      },
+      {
+        "name": "Red Hood",
+        "universe": "DC"
+      }
+    ],
+    "universes": [
+      {
+        "name": "Tolkien",
+        "work": "frontend and UX",
+        "lead": "Galadriel"
+      },
+      {
+        "name": "Marvel",
+        "work": "backend and APIs",
+        "lead": "Stark"
+      },
+      {
+        "name": "DC",
+        "work": "QA and tests",
+        "lead": "Batman"
+      },
+      {
+        "name": "Star Wars",
+        "work": "security",
+        "lead": "Kenobi"
+      },
+      {
+        "name": "Star Trek",
+        "work": "architecture, planning and review leadership",
+        "lead": "Picard"
+      },
+      {
+        "name": "Anime",
+        "work": "devops and infrastructure",
+        "lead": "Kusanagi"
+      },
+      {
+        "name": "Dune",
+        "work": "comms and integrations",
+        "lead": "Chani"
+      },
+      {
+        "name": "Cosmere",
+        "work": "growth and marketing",
+        "lead": "Kelsier"
+      },
+      {
+        "name": "Foundation",
+        "work": "AI and LLM work",
+        "lead": "Seldon"
+      }
+    ],
+    "example": {
+      "label": "Kenobi · auth review",
+      "report": "Kenobi: two paths unguarded; the rest holds."
+    }
+  },
+  "guard": [
+    {
+      "command": "rsync -az --delete ./dist/ prod:/srv/app/",
+      "decision": "ask",
+      "reason": "VoidForge VF-01: rsync --delete excludes no runtime-content folder (uploads, avatars, media, storage, data, .env), so files that exist only on the server get deleted. Exclude them, use a filter file, or run with --dry-run --itemize-changes first. (Approve only if this is intended.)"
+    },
+    {
+      "command": "rm -rf /srv/app/uploads",
+      "decision": "ask",
+      "reason": "VoidForge VF-14: Recursive delete on a data or system path. Check for consumers first: grep -rl '<path>' /etc/systemd/system /etc/nginx; stat the owner; confirm a backup exists. (Approve only if this is intended.)"
+    },
+    {
+      "command": "psql \"$DATABASE_URL\" -c \"DELETE FROM sessions;\"",
+      "decision": "ask",
+      "reason": "VoidForge VF-28: Destructive SQL (DROP/TRUNCATE/unscoped DELETE/reset). Snapshot first (pg_dump -t), SELECT the WHERE scope, run in a transaction. (Approve only if this is intended.)"
+    },
+    {
+      "command": "docker compose down -v",
+      "decision": "ask",
+      "reason": "VoidForge VF-28: This removes Docker volumes, which often hold the only copy of a database. Back up first. (Approve only if this is intended.)"
+    },
+    {
+      "command": "git push --force origin main",
+      "decision": "ask",
+      "reason": "VoidForge G-PUSH: git push --force can discard remote commits. Prefer --force-with-lease, and confirm the branch with git branch --show-current. (Approve only if this is intended.)"
+    },
+    {
+      "command": "kill $(lsof -ti :3000)",
+      "decision": "ask",
+      "reason": "VoidForge VF-05: Killing the port directly races the process manager, which restarts the OLD build. Reload through pm2/systemctl/docker compose instead. (Approve only if this is intended.)"
+    },
+    {
+      "command": "pkill -f server.js",
+      "decision": "ask",
+      "reason": "VoidForge VF-22: pkill -f can match this shell's own command line and kill it mid-run. Use a pidfile (pkill -F) or the bracket trick: pkill -f '[s]erver.js'. (Approve only if this is intended.)"
+    },
+    {
+      "command": "rsync -az --delete --exclude uploads --exclude .env ./dist/ prod:/srv/app/",
+      "decision": null,
+      "reason": null
+    }
+  ],
+  "recordings": {
+    "checkFail": "FAIL  rsync-excludes  ./deploy.sh:5 rsync --delete with no rule protecting a runtime-content folder (uploads|avatars|media|storage|data|shared|backups?|\\.env|user-?content)\nFAIL  env-eval        ./deploy.sh:3 shell-expands .env values: export $(cat .env | xargs)\nPASS  remote-creds    no credentials in remote URLs\nPASS  git-sha         no fragile git ref reads",
+    "checkPass": "PASS  rsync-excludes  1 rsync --delete call(s), all with excludes\nPASS  env-eval        no eval-style .env loading\nPASS  remote-creds    no credentials in remote URLs\nPASS  git-sha         no fragile git ref reads",
+    "probe": "note  spa-probe       catch-all detected: a nonexistent path returns 200\nFAIL  spa-probe       https://shop.example/api/health served text/html (SPA fallback?) instead of the endpoint",
+    "missionPlan": "## M1 · Health endpoint\ncovers: R1\n\n```done_when\ntest -f health.json\ngrep -q '\"ok\": true' health.json\n```",
+    "missionFail": "M1 FAIL 1/2 @ bcb87ae\nfailing:\n  - [2] grep -q '\"ok\": true' health.json\n  (output: .voidforge/campaign/last-run-M1.log)",
+    "missionPass": "M1 PASS 2/2 @ c41a3d1"
+  },
+  "install": [
+    "claude plugin marketplace add tmcleod3/voidforge",
+    "claude plugin install voidforge@voidforge",
+    "claude plugin install voidforge-campaign@voidforge"
+  ],
+  "releases": [
+    {
+      "version": "24.0.1",
+      "date": "2026-12-23",
+      "title": "Guard and install fixes",
+      "body": "- **Fixed**: the VF-01 rsync guard and the `rsync-excludes` check now share one rule (`vf_rsync_risky` in `checks/lib.sh`).\n  - Each rsync in a command is judged on its own (split at `&&`, `||`, `;`, `|` and newlines; continued lines joined), so an exclude on one rsync no longer covers another.\n  - Comments, the `-e`/`--rsh` value and quotes are ignored; a leading `sudo` and a full path to rsync are recognised; `--del` counts as a delete.\n  - With `--delete-excluded`, only `P`/`protect` rules count as protection.\n  - A rule for something inside a runtime folder (`uploads/cache/`) no longer counts as protecting the folder.\n  - Known limits are listed next to the rule.\n- **Fixed**: `/voidforge:setup --uninstall` removes `~/.voidforge/installed`, so the SessionStart sync no longer re-links the rules.\n- **Fixed**: `tools/unhook-v23.sh` lists each file it removes or would remove.\n- **Fixed**: VF-16 text says a redirect chain must be 2 or fewer hops.\n- **Fixed**: the npm packages are described as to be deprecated (not yet done).\n- **Tests**: a 29-case rsync table run through both the guard and the check, plus one regression test per fix."
+    },
+    {
+      "version": "24.0.0",
+      "date": "2026-12-22",
+      "title": "The Field Manual: VoidForge rebuilt as a Claude Code plugin",
+      "body": "v23's orchestration layer now exists natively in Claude Code: sub-agents, workflows, `/code-review`, `/security-review`, plan mode, memory and `/goal`. v24 keeps what native doesn't have, the production-failure corpus and the evidence-first review, and delivers it in order of reliability.\n\n- **Added**: a `voidforge` plugin.\n  - 50 field lessons as path-scoped rules.\n  - 7 executable checks (`vf-check`).\n  - A stateless `ask` guard hook for data-loss commands.\n  - The skills `lessons`, `preflight`, `debrief`, `review`, `ux`, `cast` and `setup`.\n  - Two agents, `vf-lens` and `vf-refuter`.\n  - Six review lenses.\n- **Added**: an optional `voidforge-campaign` plugin. `vf-mission` runs missions with hash-approved `done_when` checks, enforces one mission per commit, and keeps a claims table. Approval needs a human terminal, and a Stop hook enforces completion.\n- **Added**: `tools/unhook-v23.sh`, `tools/lint.sh`, `tools/export-codex.sh` and the `tests/run.sh` suite.\n- **Kept**: the characters, as a cast layer (about 120 tokens per session, toggled with `/voidforge:cast off`).\n- **Removed**:\n  - the Silver Surfer gate;\n  - 264 agent definitions;\n  - 33 commands;\n  - the 331-line CLAUDE.md;\n  - contextmeter (#407, #408);\n  - thumper;\n  - the wizard (treasury, cultivation, danger room, deep current, Tower PTY, heartbeat, provisioners);\n  - 9.4k lines of method docs.\n\n  All of it is preserved in `archive/v23/` and at tag `v23-final`.\n- **To be deprecated** (after the release, not yet done): the npm packages `voidforge-build` and `voidforge-build-methodology`."
+    }
+  ],
+  "earlier": [
+    {
+      "version": "23.27.0",
+      "date": "2026-07-14",
+      "title": "Field Report Triage — #406 closed (command↔doc mandatory-sync gate, count-drift sweep, behavior-change sweep)"
+    },
+    {
+      "version": "23.26.1",
+      "date": "2026-07-14",
+      "title": "Documentation-accuracy pass — 12-agent `/review` (command↔method sync, count drift, #405 doc loop-closers)"
+    },
+    {
+      "version": "23.26.0",
+      "date": "2026-07-14",
+      "title": "Field Report Triage — 10 reports closed (#393–#399, #402, #404, #405)"
+    },
+    {
+      "version": "23.25.0",
+      "date": "2026-06-26",
+      "title": "`update` auto-escalates a shadowed `/contextmeter` meter to Local scope (#392)"
+    },
+    {
+      "version": "23.24.0",
+      "date": "2026-06-26",
+      "title": "`/contextmeter` shadow resolution: escalate to Local scope, never clobber the user's global statusLine (#392, verifies #390)"
+    },
+    {
+      "version": "23.23.0",
+      "date": "2026-06-26",
+      "title": "Triage of #387 + #390 → `/contextmeter` shadow detection, gate auto-wire on update (+ opt-out), `/deploy` redirect"
+    },
+    {
+      "version": "23.22.0",
+      "date": "2026-06-24",
+      "title": "`update` now auto-activates `/contextmeter` (matches `init`)"
+    },
+    {
+      "version": "23.21.0",
+      "date": "2026-06-24",
+      "title": "Triaged field reports #382 / #383 / #384 → `/seal`-hardening + DevOps/QA/orchestration fixes + a pattern-distribution gap"
+    },
+    {
+      "version": "23.20.0",
+      "date": "2026-06-23",
+      "title": "Triaged 12 upstream field reports → methodology hardening, + `/seal` and `/contextmeter`"
+    },
+    {
+      "version": "23.19.0",
+      "date": "2026-06-13",
+      "title": "Gauntlet acceptance test → 14 fixes"
+    },
+    {
+      "version": "23.18.0",
+      "date": "2026-06-13",
+      "title": "Workflow re-platform of `/gauntlet` + `/assemble` (ADR-067)"
+    },
+    {
+      "version": "23.17.0",
+      "date": "2026-06-13",
+      "title": "Effort-tiering fleet edit (ADR-054) — verified + applied"
+    },
+    {
+      "version": "23.16.0",
+      "date": "2026-06-13",
+      "title": "Platform-alignment campaign — ADR-064/065/066 implemented (+ ADR-050/051/054 amended)"
+    },
+    {
+      "version": "23.15.0",
+      "date": "2026-06-13",
+      "title": "Platform alignment — gate↔Workflow (ADR-064) + model-ID/effort/concurrency currency"
+    },
+    {
+      "version": "23.14.0",
+      "date": "2026-06-12",
+      "title": "Field Report Triage — 2 reports closed (#362, #363)"
+    },
+    {
+      "version": "23.13.1",
+      "date": "2026-06-12",
+      "title": "Publish-gate fix for v23.13.0 (stale surfer-gate test)"
+    },
+    {
+      "version": "23.13.0",
+      "date": "2026-06-12",
+      "title": "Field Report Triage — 6 reports closed (#356–#361)"
+    },
+    {
+      "version": "23.12.2",
+      "date": "2026-06-09",
+      "title": "`/git` monorepo release-discipline fix"
+    },
+    {
+      "version": "23.12.1",
+      "date": "2026-06-09",
+      "title": "Follow-on triage — #354/#355 (8 fixes) + chronic CI-check fix"
+    },
+    {
+      "version": "23.12.0",
+      "date": "2026-06-09",
+      "title": "Field Report Triage — 12 reports closed (#342–#353), 58 fixes + 5 new files"
+    },
+    {
+      "version": "23.11.4",
+      "date": "2026-05-12",
+      "title": "Wong promotion cluster + #260 closeout"
+    },
+    {
+      "version": "23.11.3",
+      "date": "2026-05-12",
+      "title": "Issue #331 destructive-bug fix + HIGH CVE patch + dep contract pin + CI hardening"
+    },
+    {
+      "version": "23.11.2",
+      "date": "2026-05-12",
+      "title": "`voidforge init` mode prompt + methodology surfer-gate distribution"
+    },
+    {
+      "version": "23.11.1",
+      "date": "2026-05-10",
+      "title": "`/git` release-discipline patch — close the silent-release gap"
+    },
+    {
+      "version": "23.11.0",
+      "date": "2026-05-10",
+      "title": "Field Report Triage — 18 reports closed (#313–#320, #322–#330)"
+    },
+    {
+      "version": "23.10.0",
+      "date": "2026-04-20",
+      "title": "Field Report Triage — 6 reports closed (#303–#308)"
+    },
+    {
+      "version": "23.9.2",
+      "date": "2026-04-20",
+      "title": "CI workflow idempotency + provenance baseline"
+    },
+    {
+      "version": "23.9.1",
+      "date": "2026-04-20",
+      "title": "Publish-target pivot — `voidforge-build` supersedes `@voidforge/cli`"
+    },
+    {
+      "version": "23.9.0",
+      "date": "2026-04-20",
+      "title": "Campaign 42 — @voidforge scoped npm rename + methodology hardening"
+    },
+    {
+      "version": "23.8.19",
+      "date": "2026-04-20",
+      "title": "Gauntlet 41 Victory-pass — Round 1 + condensed Rounds 2-5"
+    },
+    {
+      "version": "23.8.18",
+      "date": "2026-04-20",
+      "title": "Assemble Hardening Pass — closes 7 of 10 deferred Gauntlet 40b findings"
+    },
+    {
+      "version": "23.8.17",
+      "date": "2026-04-20",
+      "title": "Gauntlet 40b Round 1 + 2 fix batch"
+    },
+    {
+      "version": "23.8.16",
+      "date": "2026-04-20",
+      "title": "Gauntlet 40 fix batch (Round 1 findings — 20 findings across 18 agents)"
+    },
+    {
+      "version": "23.8.15",
+      "date": "2026-04-20",
+      "title": "Added"
+    },
+    {
+      "version": "23.8.14",
+      "date": "2026-04-20",
+      "title": "Added"
+    },
+    {
+      "version": "23.8.13",
+      "date": "2026-04-20",
+      "title": "Security"
+    },
+    {
+      "version": "23.8.12",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.8.2",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.8.1",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.8.0",
+      "date": "2026-04-12",
+      "title": "The Personality (ADR-049)"
+    },
+    {
+      "version": "23.7.3",
+      "date": "2026-04-12",
+      "title": "Added"
+    },
+    {
+      "version": "23.7.2",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.7.1",
+      "date": "2026-04-12",
+      "title": "Changed"
+    },
+    {
+      "version": "23.7.0",
+      "date": "2026-04-12",
+      "title": "The Decount — Dynamic Agent References"
+    },
+    {
+      "version": "23.6.1",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.6.0",
+      "date": "2026-04-12",
+      "title": "The Silver Surfer (ADR-048, Campaign 38)"
+    },
+    {
+      "version": "23.5.4",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.5.3",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.5.2",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.5.1",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.5.0",
+      "date": "2026-04-12",
+      "title": "The Herald (ADR-047, Campaign 37)"
+    },
+    {
+      "version": "23.4.1",
+      "date": "2026-04-12",
+      "title": "Security"
+    },
+    {
+      "version": "23.4.0",
+      "date": "2026-04-12",
+      "title": "The Remediation (ADR-046, Campaign 36)"
+    },
+    {
+      "version": "23.3.1",
+      "date": "2026-04-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "23.3.0",
+      "date": "2026-04-10",
+      "title": "The Coverage + The Splitting (Campaigns 34+35)"
+    },
+    {
+      "version": "23.1.0",
+      "date": "2026-04-09",
+      "title": "The Injection (ADR-045, Campaign 33)"
+    },
+    {
+      "version": "23.0.0",
+      "date": "2026-04-09",
+      "title": "The Materialization (ADR-044, Campaign 32)"
+    },
+    {
+      "version": "22.2.0",
+      "date": "2026-04-09",
+      "title": "The Polish (ADR-042, ADR-043, Campaign 31)"
+    },
+    {
+      "version": "22.1.0",
+      "date": "2026-04-09",
+      "title": "The Migration (Campaign 30)"
+    },
+    {
+      "version": "22.0.0",
+      "date": "2026-04-09",
+      "title": "Breaking Changes — The Scope (ADR-040, ADR-041)"
+    },
+    {
+      "version": "21.0.0",
+      "date": "2026-04-08",
+      "title": "Breaking Changes — The Extraction (ADR-038)"
+    },
+    {
+      "version": "20.2.0",
+      "date": "2026-04-03",
+      "title": "Added"
+    },
+    {
+      "version": "20.1.1",
+      "date": "2026-04-02",
+      "title": "Changed"
+    },
+    {
+      "version": "20.1.0",
+      "date": "2026-04-02",
+      "title": "Added"
+    },
+    {
+      "version": "19.5.0",
+      "date": "2026-03-31",
+      "title": "Added"
+    },
+    {
+      "version": "19.4.0",
+      "date": "2026-03-30",
+      "title": "Added"
+    },
+    {
+      "version": "19.3.0",
+      "date": "2026-03-30",
+      "title": "Added"
+    },
+    {
+      "version": "19.2.0",
+      "date": "2026-03-26",
+      "title": "Added"
+    },
+    {
+      "version": "19.1.0",
+      "date": "2026-03-26",
+      "title": "Added"
+    },
+    {
+      "version": "19.0.0",
+      "date": "2026-03-25",
+      "title": "Added"
+    },
+    {
+      "version": "18.2.0",
+      "date": "2026-03-25",
+      "title": "Fixed"
+    },
+    {
+      "version": "18.1.0",
+      "date": "2026-03-25",
+      "title": "Added"
+    },
+    {
+      "version": "18.0.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "17.3.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "17.2.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "17.1.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "17.0.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "16.1.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "16.0.0",
+      "date": "2026-03-24",
+      "title": "Added"
+    },
+    {
+      "version": "15.3.0",
+      "date": "2026-03-23",
+      "title": "Changed"
+    },
+    {
+      "version": "15.2.1",
+      "date": "2026-03-23",
+      "title": "Changed"
+    },
+    {
+      "version": "15.2.0",
+      "date": "2026-03-23",
+      "title": "Changed"
+    },
+    {
+      "version": "15.1.0",
+      "date": "2026-03-23",
+      "title": "Added"
+    },
+    {
+      "version": "15.0.0",
+      "date": "2026-03-22",
+      "title": "Added"
+    },
+    {
+      "version": "14.0.0",
+      "date": "2026-03-22",
+      "title": "Added"
+    },
+    {
+      "version": "13.1.0",
+      "date": "2026-03-22",
+      "title": "Changed"
+    },
+    {
+      "version": "13.0.0",
+      "date": "2026-03-22",
+      "title": "Added"
+    },
+    {
+      "version": "12.6.4",
+      "date": "2026-03-22",
+      "title": "Added"
+    },
+    {
+      "version": "12.6.3",
+      "date": "2026-03-22",
+      "title": "Changed"
+    },
+    {
+      "version": "12.6.2",
+      "date": "2026-03-22",
+      "title": "Added"
+    },
+    {
+      "version": "12.6.1",
+      "date": "2026-03-22",
+      "title": "Changed"
+    },
+    {
+      "version": "12.6.0",
+      "date": "2026-03-22",
+      "title": "Added"
+    },
+    {
+      "version": "12.4.2",
+      "date": "2026-03-19",
+      "title": "Changed"
+    },
+    {
+      "version": "12.4.1",
+      "date": "2026-03-18",
+      "title": "Added"
+    },
+    {
+      "version": "12.4.0",
+      "date": "2026-03-18",
+      "title": "Added — The Autonomy (Full Autonomous Operation)"
+    },
+    {
+      "version": "12.2.0",
+      "date": "2026-03-18",
+      "title": "Added — The Bridge (Cross-Pipeline Correlation)"
+    },
+    {
+      "version": "12.1.0",
+      "date": "2026-03-18",
+      "title": "Added — The Analyst (Gap Analysis + Campaign Proposals)"
+    },
+    {
+      "version": "12.0.0",
+      "date": "2026-03-18",
+      "title": "Added — The Scanner (Deep Current: Autonomous Campaign Intelligence)"
+    },
+    {
+      "version": "11.3.0",
+      "date": "2026-03-18",
+      "title": "Added — The Heartbeat (Portfolio, Anomaly Detection, Service Management)"
+    },
+    {
+      "version": "11.2.0",
+      "date": "2026-03-18",
+      "title": "Added — The Distribution (Ad Platform Adapters + Spend Execution)"
+    },
+    {
+      "version": "11.1.0",
+      "date": "2026-03-18",
+      "title": "Added — The Treasury (Dockson's Financial Operations)"
+    },
+    {
+      "version": "11.0.0",
+      "date": "2026-03-18",
+      "title": "Added — The Consciousness (Cosmere Growth Universe)"
+    },
+    {
+      "version": "10.2.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "10.1.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "10.0.1",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "10.0.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "9.3.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "9.2.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "9.1.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "9.0.0",
+      "date": "2026-03-17",
+      "title": "Added"
+    },
+    {
+      "version": "8.3.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "8.2.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "8.1.2",
+      "date": "2026-03-16",
+      "title": "Changed"
+    },
+    {
+      "version": "8.1.1",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "8.1.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "8.0.1",
+      "date": "2026-03-16",
+      "title": "Fixed"
+    },
+    {
+      "version": "8.0.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.7.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.6.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.5.3",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.5.2",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.5.1",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.5.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.4.1",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.4.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.3.2",
+      "date": "2026-03-16",
+      "title": "Changed"
+    },
+    {
+      "version": "7.3.1",
+      "date": "2026-03-16",
+      "title": "Changed"
+    },
+    {
+      "version": "7.3.0",
+      "date": "2026-03-16",
+      "title": "Added"
+    },
+    {
+      "version": "7.2.1",
+      "date": "2026-03-15",
+      "title": "Fixed"
+    },
+    {
+      "version": "7.2.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "7.1.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "7.0.1",
+      "date": "2026-03-15",
+      "title": "Changed"
+    },
+    {
+      "version": "7.0.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "6.5.1",
+      "date": "2026-03-15",
+      "title": "Changed"
+    },
+    {
+      "version": "6.5.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "6.0.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "5.5.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "5.0.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "4.6.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "4.5.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "4.4.0",
+      "date": "2026-03-15",
+      "title": "Added"
+    },
+    {
+      "version": "4.2.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "4.1.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "4.0.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "3.9.1",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "3.9.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "3.8.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "3.7.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "3.5.3",
+      "date": "2026-03-14",
+      "title": "Changed"
+    },
+    {
+      "version": "3.5.0",
+      "date": "2026-03-14",
+      "title": "Added"
+    },
+    {
+      "version": "3.4.0",
+      "date": "2026-03-13",
+      "title": "Added"
+    },
+    {
+      "version": "3.3.1",
+      "date": "2026-03-13",
+      "title": "Fixed"
+    },
+    {
+      "version": "3.3.0",
+      "date": "2026-03-13",
+      "title": "Added"
+    },
+    {
+      "version": "3.2.0",
+      "date": "2026-03-13",
+      "title": "Added"
+    },
+    {
+      "version": "3.1.0",
+      "date": "2026-03-13",
+      "title": "Added"
+    },
+    {
+      "version": "3.0.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.8.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.7.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.6.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.5.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.4.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.3.0",
+      "date": "2026-03-12",
+      "title": "Added"
+    },
+    {
+      "version": "2.2.0",
+      "date": "2026-03-12",
+      "title": "Changed"
+    },
+    {
+      "version": "2.1.1",
+      "date": "2026-03-12",
+      "title": "Fixed"
+    },
+    {
+      "version": "2.1.0",
+      "date": "2026-03-10",
+      "title": "Added"
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-03-10",
+      "title": "Added"
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-03-10",
+      "title": "Changed"
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-03-10",
+      "title": "Added"
+    }
+  ]
+}

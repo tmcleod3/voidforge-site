@@ -1,0 +1,45 @@
+/* The crew, as a film showing in the middle of How it works */
+/* ---- How it works: the picture show ---- */
+.film { color: var(--white); isolation: isolate; margin-top: clamp(3.5rem, 8vw, 6.5rem); padding-bottom: 1rem; }
+.film-card { position: relative; display: grid; place-items: center; min-height: clamp(24rem, 52vw, 44rem); padding: 2rem 1rem; text-align: center; align-content: center; }
+.film-card > img { position: absolute; inset: 0; z-index: -1; height: 100%; object-fit: cover; }
+.film-card h2 { width: min(100%, 52rem); }
+.film-tag { font-family: var(--shout); font-size: clamp(1.4rem, 1rem + 2vw, 2.6rem); line-height: 1.1; background: var(--yellow); color: var(--line); border: 4px solid var(--line); padding: 0.4rem 1rem; }
+.film-intro { width: min(100% - 2.5rem, 44rem); max-width: none !important; margin: 2rem auto; font-size: 1.2rem; }
+.lobby, .reel, .reel-head { width: min(100% - 2rem, 78rem); margin-inline: auto; list-style: none; padding: 0; }
+.lobby { display: grid; gap: clamp(1rem, 2vw, 1.75rem); }
+.lobby-card { background: var(--plate); color: var(--line); border: 10px solid var(--white); display: grid; }
+.lobby-card > img { height: 100%; object-fit: cover; object-position: 50% 15%; max-height: 28rem; }
+.lobby-card > div { padding: 1.1rem 1.2rem 1.3rem; }
+.lobby-card h3 { font-size: clamp(2.6rem, 2rem + 2vw, 3.8rem); }
+.lobby-from { font-family: var(--letter); font-size: 1.1rem; }
+.lobby-card .balloon { margin-block: 0.9rem; }
+@media (min-width: 40rem) { .lobby-card { grid-template-columns: 45% minmax(0, 1fr); } .lobby-card > div { align-self: center; } .lobby-card > img { max-height: none; } }
+@media (min-width: 70rem) { .lobby { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.reel-head { margin-top: 3.5rem; }
+.reel-head .title { color: var(--yellow); text-shadow: 4px 4px 0 var(--red); }
+.reel-head p { margin-top: 0.6rem; font-size: 1.15rem; }
+.reel { display: grid; gap: var(--gutter); margin-top: 1.4rem; }
+.reel:not(.reel-villains) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reel li { background: var(--white); color: var(--line); border: 6px solid var(--white); display: grid; align-content: start; }
+.reel img { aspect-ratio: 4 / 5; object-fit: cover; }
+.reel strong { font-family: var(--shout); font-weight: 400; font-size: 1.6rem; line-height: 1; padding: 0.6rem 0.4rem 0.1rem; }
+.reel span { padding: 0.2rem 0.4rem 0.5rem; line-height: 1.35; font-size: 0.98rem; }
+.reel-villains { counter-reset: order; }
+.reel-villains li { background: var(--red); border-color: var(--red); }
+.reel-villains strong::before { counter-increment: order; content: counter(order) ". "; }
+@media (min-width: 48rem) { .reel:not(.reel-villains) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .reel:not(.reel-villains) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .reel-villains { grid-template-columns: repeat(5, minmax(0, 1fr)); } .reel.reel-villains li { grid-column: auto; } }
+.film-page { color: var(--line); margin-top: 3.5rem; display: grid; gap: 2.5rem; padding-bottom: clamp(1.25rem, 2.6vw, 2.25rem); }
+.film-off > * + * { margin-top: 1rem; }
+.film-off > .title + p { margin-top: 0; }
+.film-off .title { margin-bottom: 1rem; font-size: clamp(2.2rem, 1.6rem + 2.2vw, 3.4rem); }
+.film-page > .film-off > .balloon p { text-transform: none; }
+.universes { list-style: none; padding: 0; display: grid; gap: 0.6rem; align-content: start; }
+.universes li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); border: 4px solid var(--line); background: var(--plate); align-items: center; }
+.universes img { aspect-ratio: 1; object-fit: cover; object-position: 50% 15%; border-right: 4px solid var(--line); }
+.universes div { padding: 0.4rem 0.8rem; line-height: 1.35; }
+.universes strong { font-family: var(--shout); font-weight: 400; font-size: 1.4rem; line-height: 1.1; display: block; }
+.universes span { display: block; font-size: 0.95rem; }
+@media (min-width: 40rem) { .universes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 60rem) { .film-off { columns: 2; column-gap: 3rem; } .film-off > * { break-inside: avoid; } .film-off > .title { column-span: all; } .universes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
