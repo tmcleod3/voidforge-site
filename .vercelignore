@@ -17,7 +17,7 @@ VERSION.md
 ROADMAP.md
 TECH_DEBT.md
 SECURITY.md
-.voidforge
+.voidforge/
 
 # Build journal — local-only logs, never methodology
 logs/

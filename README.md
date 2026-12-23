@@ -35,8 +35,6 @@ Lessons, checks, guard answers, terminal output and release notes come from the 
 - `scripts/make-art.mjs`, `scripts/make-lettering.py`: cut the pictures and draw the page titles. Run by hand
 - `scripts/og-image.html`: the source of the share image
 
-`CLAUDE.md`, `HOLOCRON.md`, `.claude/`, `docs/methods/` and `docs/patterns/` are left over from building this site with version 23. The site does not use them.
-
 ## Licence
 
 MIT. The fonts in `src/fonts/` have their own licence files.
