@@ -1,28 +1,46 @@
 # Design direction for v24
 
-**Idea.** A working field manual: the kind kept in a truck or a cockpit. References: hazmat response guides (coloured sections you find by thumb), aircraft quick-reference handbooks (symptom first, then steps), all-weather notebooks (pale green paper).
+> **Don't flatten this.** In December 2026 the site was redesigned as a quiet, two-colour field manual. Tom turned it down: "Full colour... I miss my old design this lost all the golden era comic book flare... it was supposed to feel like reading a 60s-70s comic + 50s sci fi movie." Cleaner, calmer or more minimal is the wrong direction here. If you change the design, change it towards the comic.
 
-**The one bold thing.** The cover and its thumb tabs. The cover is solid high-visibility yellow. Six areas of lessons each own a colour, and that colour appears only as a tab: on the home page, along the edge of every lesson, and beside every lesson number. Everything else stays quiet.
+**Idea.** You are reading a comic from the 1960s or 70s, and it has a 1950s science-fiction film showing in the middle of it. Home is an issue: cover, story pages, a back-issue catalogue, a coupon, a letters page. The crew section on How it works is the film: title card, lobby cards, credits. The words underneath are dead serious.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| paper | `#E4ECDF` | `#12261E` | page |
-| sheet | `#F6FAF3` | `#1A3329` | a lesson, a raised block |
-| ink | `#15231C` | `#E6EFE3` | text |
-| ink-soft | `#42544A` | `#A9BEB1` | secondary text |
-| rule | `#B4C4B5` | `#365244` | lines that separate records |
-| cover | `#FFC91F` | `#FFC91F` as ink on spruce | cover, focus, primary button |
+**How far it has got.** Home, the crew section, the header and the footer. Lessons, install, upgrade, changelog and the upper part of How it works still wear the field-manual styles in `globals.css`, until Tom has reacted to the first two.
 
-Dark is a night edition, not an inversion: the cover turns to spruce with yellow lettering, so nothing glares.
+## What must be kept
 
-**Type.** B612 for everything, Overpass Mono for commands and output only. (B612 has a mono, but it sets `./dist` and `https://` with visible gaps, which misleads in a command. Overpass comes from road-sign lettering, so it keeps the same family of ideas.) Airbus commissioned B612 for cockpit screens, so it is drawn to be read quickly and not misread.
+These come from Tom's version 23 design and are the base of this one.
 
-**Layout.** Left aligned. Text lines under 72 characters. A lesson is a two-column record: field name, then text. On a phone the field name sits above the text.
+1. **The void.** Near-black space with stars that twinkle. Everything printed lies on top of it.
+2. **Full colour.** Orange, yellow, electric blue, green, red and pink, used flat and bright, with black lettering on them.
+3. **The lettering.** Bangers for anything that shouts. The VoidForge masthead runs from orange through yellow to blue and slams in from the left once.
+4. **Tom's art**, in full colour and at a real size. Never tinted, shrunk to icons or swapped for stock pictures.
+5. **Thick black panel borders, gutters and halftone dots.**
+6. **Speech balloons and sound effects.** Every character has a line and a sound (Thanos: "I am inevitable." and "Thoom!"), written by Tom.
+7. **Green-on-black screens** for commands and output.
+8. **"From nothing, everything."** and the credits line in the footer.
 
-**Material.** Real output only, recorded from the v24 scripts. No illustration and no icons, except the crew's portraits.
+## Rules that keep it readable
 
-**The crew.** The characters who run the skills appear as printed plates: a square crop of the face in two inks, the cover's yellow `#FFC91F` on ink `#15231C`, never in full colour, because colour belongs to the lesson areas. The art is the v23 pulp art, whose halftone dots suit a printed manual. One file serves both themes: on spruce the dark ink sinks into the page. Beside the plate: the name set large, the universe, the line that opens their skill, and the job. They come after the product and the install steps, never before. The files are in `public/images/crew/`, at 192 pixels, and at 400 for the six who run a skill.
+- Comic lettering is for headings, balloons, captions and labels. Anything longer than two sentences is set in Libre Franklin, dark on light.
+- Dots behind text are a paler tint of the same ink, near the foot of the panel. They never darken.
+- The install commands are on the cover, in the first window on a desktop.
+- One burst to a page at most. Sound effects answer the reader: "Halt!" shows when the guard stops a command, a character's sound when you point at the cover.
+- Motion is the masthead once, the stars and the bursts. All of it stops for reduced motion.
+- No invented reviews, readers' letters or events. The letters page asks the questions a reader would ask, and gives the honest limits.
+- A picture carries the story; the facts are always in text too.
 
-**Motion.** None on load. The only things that change are answers to what the visitor does: choosing a command, typing a search, copying.
+| Token | Value | Use |
+|---|---|---|
+| void | `#0A0A0F` | space, header, footer |
+| news | `#F6EAD0`, at night `#E2D0A4` | newsprint pages |
+| line | `#14100C` | ink: borders and text |
+| orange, yellow, blue | `#FF6B35` `#FFD700` `#00D4FF` | plates, masthead |
+| green, red, pink | `#39FF14` `#FF2D55` `#FF6EB4` | plates (green and red a little softer behind text) |
 
-**Rejected.** Condensed poster type (every developer tool has it), cream paper with a serif, black with a neon accent, card grids, stencil lettering and other army costume.
+**Type.** Bangers (display), Comic Neue Bold (balloons and captions), Libre Franklin (reading), Space Mono (code). Bangers and Space Mono are the version 23 fonts. All are in `src/fonts/`, with their licences.
+
+**Dark preference.** The paper dims, as if lit by a lamp. The inks stay.
+
+**Art.** `node scripts/make-art.mjs` cuts `public/images/comic/` from the version 23 originals. The large ones are in git history. The supporting cast come from `public/images/agents/subs/hd-archive/`, which git ignores and which exists only on Tom's Mac: read it, never change it. No new art was generated. The largest Thanos is 256 pixels, so it was enlarged and sharpened. The two title letterings are SVG outlines drawn from Bangers.
+
+**Where things are.** `src/app/comic.css`, `src/components/comic.tsx` (pictures, pages, balloons, bursts), `src/components/crew.tsx`, `src/app/page.tsx`.

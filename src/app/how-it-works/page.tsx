@@ -21,6 +21,7 @@ const largest = vf.areas.reduce((a, b) => (b.bytes > a.bytes ? b : a));
 
 export default function HowItWorksPage() {
   return (
+    <>
     <div className="wrap">
       <header className="page-head">
         <h1>How it works</h1>
@@ -189,7 +190,8 @@ export default function HowItWorksPage() {
         </ul>
       </section>
 
-      <Crew />
     </div>
+    <Crew />
+    </>
   );
 }

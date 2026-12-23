@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { DESCRIPTION, SITE_URL, TAGLINE } from "@/data/site";
 import "./globals.css";
+import "./comic.css";
 
 // Kept in the repo so a build needs no network. Latin subsets from Google Fonts; licences sit beside them.
 const b612 = localFont({
@@ -14,9 +15,22 @@ const b612 = localFont({
   ],
   variable: "--font-b612",
   display: "swap",
+  preload: false,
 });
 // B612 has its own mono, but it sets "./dist" and "https://" with gaps, which misleads in a command.
-const mono = localFont({ src: "../fonts/overpass-mono-400-700.woff2", weight: "400 700", variable: "--font-mono", display: "swap", adjustFontFallback: false });
+const mono = localFont({
+  src: "../fonts/overpass-mono-400-700.woff2", weight: "400 700", variable: "--font-mono", display: "swap", adjustFontFallback: false, preload: false });
+
+// The comic (docs/design-v24.md). Bangers and Space Mono are the version 23 fonts.
+const bangers = localFont({ src: "../fonts/bangers-400.woff2", variable: "--font-bangers", display: "swap", adjustFontFallback: false });
+const lettering = localFont({ src: "../fonts/comic-neue-700.woff2", weight: "700", variable: "--font-lettering", display: "swap" });
+const franklin = localFont({ src: "../fonts/libre-franklin-400-900.woff2", weight: "400 900", variable: "--font-franklin", display: "swap" });
+const spaceMono = localFont({
+  src: [{ path: "../fonts/space-mono-400.woff2", weight: "400" }, { path: "../fonts/space-mono-700.woff2", weight: "700" }],
+  variable: "--font-space-mono",
+  display: "swap",
+  adjustFontFallback: false,
+});
 
 const images = [{ url: "/images/og-image.png", width: 1200, height: 630, alt: `VoidForge. ${TAGLINE}.` }];
 
@@ -29,15 +43,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffc91f" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1c16" },
-  ],
+  themeColor: "#0a0a0f",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${b612.variable} ${mono.variable}`}>
+    <html lang="en" className={[b612, mono, bangers, lettering, franklin, spaceMono].map((f) => f.variable).join(" ")}>
       <body>
         <a href="#main" className="skip">Skip to the content</a>
         <Header />
