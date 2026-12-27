@@ -4,14 +4,14 @@ Project-scoped knowledge that persists across sessions. See [/tutorial/learnings
 
 ---
 
-### Vercel auto-deploy broken — manual `vercel --prod` required after every push
-Pushing to `origin/main` does NOT currently trigger a Vercel production deploy. The GitHub integration hook is disconnected (likely from the repo rename `voidforge-marketing-site` → `voidforge-site`). The Vercel project is still named `voidforge-marketing-site` internally. Until the Git Integration is reconnected via the Vercel dashboard, every push to main must be followed by `vercel --prod --yes` from the project root.
+### A push to main deploys by itself, after the checks: never run `vercel --prod` by hand
+`.github/workflows/deploy.yml` runs on every push to `main`. It first runs the checks in `ci.yml` on that commit, then deploys to Vercel with `npx vercel --prod`. If a check fails, nothing goes live. A manual `vercel --prod` skips the checks. If a deploy is missing, open the Deploy run on GitHub, fix the cause and push again.
 
 - **category:** vendor
-- **verified:** 2026-04-20
+- **verified:** 2026-12-27
 - **scope:** deployment pipeline
-- **evidence:** 8-day gap (April 12 commit `2d753ca` → April 20) with successful pushes but no new prod deploy. `vercel ls` showed last prod as 8d old. `curl -sI https://voidforge.build` returned `age: 510832` (5.9 days cached). Manual `vercel --prod` succeeded in ~60s and the new content went live immediately.
-- **context:** Applies until someone re-links the Git integration in the Vercel dashboard (Project Settings → Git). Verification command: `curl -sI https://voidforge.build | grep -E "age|last-modified"` — if age is high after a push, the hook is still broken. Check `vercel ls` for deployment recency relative to `git log --oneline -5`.
+- **evidence:** The Deploy run succeeded for the last three merges to `main` (2026-12-23, 12-24 and 12-27). That the deploy waits for the checks is new and has not been seen in a real run yet: look at the first one.
+- **context:** Replaces the entry of 2026-04-20, "Vercel auto-deploy broken, manual `vercel --prod` required after every push". That was about Vercel's own Git integration. The Deploy workflow failed until 2026-12-23 and has worked since, so the manual step is no longer needed.
 
 ### `CHANGELOG.md` in this repo tracks site versions, not methodology — skip in `/void`
 Unlike the upstream `voidforge` repo, this marketing site uses `CHANGELOG.md` for its own release history (entries like `## [Site v2.11.0]`, tied to `package.json`). Methodology version tracking happens in `VERSION.md` only. FORGE_KEEPER.md's shared-files list treats `CHANGELOG.md` as methodology — applying that blindly would overwrite site release history with methodology release notes.
