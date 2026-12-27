@@ -4,7 +4,8 @@
   "description": "voidforge.build: the site for VoidForge, the field manual for shipping agent-built software",
   "private": true,
   "engines": {
-    "node": ">=20.11"
+    "node": ">=20.11",
+    "npm": ">=11.10.0"
   },
   "scripts": {
     "dev": "next dev",
